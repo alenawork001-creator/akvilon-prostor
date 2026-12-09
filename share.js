@@ -368,8 +368,9 @@ function softCard(c, x, y, w, h, r) {
   for (let d = 22; d >= -34; d -= 2) rr(c, x + d, y + d, w - 2 * d, h - 2 * d, r + 24 - d, 'rgba(255,255,255,.045)');
 }
 const metroIcon = station => (c, x, y, s) => {   // «М» в круге цвета ветки метро (CONFIG.metroLines)
-  const [bg, letter = '#fff'] = CONFIG.metroLines?.[station] || ['#e42313'];
+  const [bg, letter = '#fff', ring] = CONFIG.metroLines?.[station] || ['#e42313'];
   c.save(); c.fillStyle = bg; c.beginPath(); c.arc(x + s / 2, y + s / 2, s / 2, 0, Math.PI * 2); c.fill();
+  if (ring) { c.strokeStyle = ring; c.lineWidth = s * 0.1; c.beginPath(); c.arc(x + s / 2, y + s / 2, s / 2 - s * 0.05, 0, Math.PI * 2); c.stroke(); }
   text(c, 'М', x + s / 2, y + s * 0.7, {size: s * 0.58, weight: 900, color: letter, align: 'center'}); c.restore();
 };
 function iconHouse(c, x, y, s) {   // дом линиями в цвет бренда

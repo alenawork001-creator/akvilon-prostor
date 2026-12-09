@@ -108,7 +108,7 @@ a.tile:hover{filter:brightness(.97)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{background:var(--surface);border-radius:12px;padding:4px 10px;font-size:13px}
 .metro{display:inline-flex;align-items:center;gap:6px;font-size:14px}
-.metro::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--red)}
+.metro::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--mc,var(--red));box-sizing:border-box;border:var(--mb,0) solid var(--mr,transparent)}
 
 /* project */
 .phero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
@@ -420,7 +420,7 @@ html.noscroll{overflow:hidden}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="calc.js?v=4"></script>
-<script src="share.js?v=43" defer></script>
+<script src="share.js?v=44" defer></script>
 <script>
 /* ===== Настройки агентства. Заполните, когда Аквилон пришлёт условия — блоки появятся сами ===== */
 const CONFIG = {
@@ -464,11 +464,12 @@ const CONFIG = {
            viewTitle: 'Видовая квартира', viewPerk: 'ДЛЯ БОЛЬШОЙ СЕМЬИ'},
   familyByProject: {},
   // значок метро в сторис: цвет ветки [круг, буква — если на светлом круге нужна тёмная]
+  // цвета линий по схеме Московского метрополитена: [круг, буква «М», обводка]
   metroLines: {
-    'Нижегородская': ['#DE64A1'],          // Некрасовская (и БКЛ), розовая
-    'Владыкино': ['#8D9397'],              // Серпуховско-Тимирязевская, серая
-    'Молодёжная': ['#0072BA'],             // Арбатско-Покровская, синяя
-    'Зорге': ['#E42313']                   // МЦК
+    'Нижегородская': ['#DE64A1'],                    // 15 Некрасовская, розовая (там же БКЛ и МЦК)
+    'Владыкино': ['#999999'],                        // 9 Серпуховско-Тимирязевская, серая
+    'Молодёжная': ['#0078BE'],                       // 3 Арбатско-Покровская, синяя
+    'Зорге': ['#FFFFFF', '#EF161E', '#EF161E']       // 14 МЦК: белый круг с красной обводкой
   },
   specialStories: {},
   // Калькулятор семейной ипотеки в окне квартиры (Москва, договоры с 01.10.2026). rates — [подпись, ставка %, лимит льготного кредита].
@@ -517,6 +518,8 @@ const CONFIG = {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => n == null ? '—' : Math.round(n).toLocaleString('ru-RU') + ' ₽';
+// цвет точки метро — цвет линии (CONFIG.metroLines); у МЦК белая точка с красной обводкой
+const metroStyle = st => { const [bg, , ring] = CONFIG.metroLines?.[st] || []; return bg ? `--mc:${bg}` + (ring ? `;--mb:2.5px;--mr:${ring}` : '') : ''; };
 const mln = n => (n / 1e6).toLocaleString('ru-RU', {maximumFractionDigits: 1});
 const area = n => n == null ? '—' : n.toLocaleString('ru-RU') + ' м²';
 const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 10 || h >= 20) ? b : c; };
@@ -870,7 +873,7 @@ function pcard(p) {
     <div class="pbody">
       <div class="fine">${esc(p.addr)}</div>
       <h3>${esc(p.name)}</h3>
-      ${p.metro ? `<span class="metro">${esc(p.metro)}${p.walk ? ` · ${p.walk} мин пешком` : ''}</span>` : ''}
+      ${p.metro ? `<span class="metro" style="${metroStyle(p.metro)}">${esc(p.metro)}${p.walk ? ` · ${p.walk} мин пешком` : ''}</span>` : ''}
       <div class="kv num"><div><small>Цена от</small><b>${p.min ? mln(p.min) + ' млн ₽' : '—'}</b></div><div><small>За м² от</small><b>${p.minm2 ? fmt(p.minm2) : '—'}</b></div>
       <div><small>Сдача</small><b>${esc(p.del.slice(0, 3).join(', ') || '—')}</b></div><div><small>Под бронью</small><b>${p.nbk}</b></div></div>
       <div class="chips">${rc.map(([l, xs]) => `<span class="chip">${l} · от ${mln(Math.min(...xs.map(f => f.fp)))}</span>`).join('')}</div>
@@ -929,7 +932,7 @@ function viewProject(pid) {
     <div class="card" style="display:flex;flex-direction:column;gap:12px">
       <div class="fine">${esc(p.addr)}</div>
       <h1>${esc(p.name)}</h1>
-      ${p.metro ? `<span class="metro">${esc(p.metro)}${p.walk ? ` · ${p.walk} мин пешком` : ''}</span>` : ''}
+      ${p.metro ? `<span class="metro" style="${metroStyle(p.metro)}">${esc(p.metro)}${p.walk ? ` · ${p.walk} мин пешком` : ''}</span>` : ''}
       <div class="kv num"><div><small>В продаже</small><b>${p.n} кв.</b></div><div><small>Под бронью</small><b>${p.nbk}</b></div>
       <div><small>Цена от</small><b>${p.min ? mln(p.min) + ' млн ₽' : '—'}</b></div><div><small>Сдача</small><b>${esc(p.del.join(', ') || '—')}</b></div></div>
     </div>
