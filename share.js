@@ -508,7 +508,8 @@ async function makeStory(f, vi = 0) {
   const fam = !!variant?.family, hlTop = fam ? 232 : soft ? 180 : 168;     // семейный заголовок: мягче, обычными буквами, с надстрочником
   const isView = f.fl > CONFIG.viewAboveFloor;
   const famTitle = variant?.own ? variant.own.title : isView ? CONFIG.family.viewTitle : CONFIG.family.title;
-  const hl = fitLines(c, fam ? famTitle : storyHeadline(f, p, variant), W - (fam || soft ? 160 : 110), fam || soft ? 96 : 128, 900);
+  // единый стиль во всех ЖК: заголовок ЗАГЛАВНЫМИ, один размер, до 2 строк
+  const hl = fitLines(c, (fam ? famTitle : storyHeadline(f, p, variant)).toUpperCase(), W - 140, 90, 900);   // 90 — влезают все заголовки, поэтому размер у всех одинаковый
   if (variant?.oneLine && false) {   // раньше: короткий заголовок крупнее; теперь все заголовки одного размера                       // короткий заголовок — одной строкой: уменьшаем шрифт, пока не поместится
     let size = 120; for (; size > 50; size -= 2) { font(c, size, 900); if (c.measureText(variant.title).width <= W - 90) break; }
     hl.size = size; hl.lines = [variant.title];
@@ -582,7 +583,7 @@ async function makeStory(f, vi = 0) {
       const lx = cx - 410 + (i % 2) * 430, ly = y + 20 + Math.floor(i / 2) * 72 + 36;
       c.save(); c.fillStyle = ST.blue; c.beginPath(); c.arc(lx + 22, ly, 22, 0, Math.PI * 2); c.fill(); c.restore();
       text(c, '✓', lx + 22, ly + 13, {size: 34, weight: 900, color: '#fff', align: 'center'});
-      text(c, s, lx + 58, ly + 15, {size: 40, weight: 800, color: ST.blue, max: 360});
+      text(c, s.toUpperCase(), lx + 58, ly + 15, {size: 36, weight: 900, color: ST.blue, max: 360});
     });
   }
   if (perkText && !list) rr(c, cx - 400, y, 800, perkH, 50, ST.peach);
