@@ -343,6 +343,8 @@ function handover(f) {
 }
 // второе преимущество — персиковая плашка под ценой (без сумм «выгоды», чтобы не спорить с ценами выше)
 function storyPerk(f, v) {
+  if (v?.perk) return v.perk;                         // своя плашка у варианта (УТП ЖК)
+  const pp = CONFIG.storyPerkByProject?.[PRJ[f.p]?.name]; if (pp && !(v && f.steps.length)) return pp;
   if (v?.rooms) {                                     // Парксайд: главное УТП — парк; не повторяем то, что уже в заголовке
     if (f.dk && f.dk < NOWQ) return 'КЛЮЧИ СРАЗУ';
     if (!/ парк/i.test(v.title)) return 'РЯДОМ ПАРК';
@@ -526,11 +528,13 @@ async function makeStory(f, vi = 0) {
     let size = 84; for (; size > 36; size -= 2) { font(c, size, 900); if (c.measureText(perkText).width <= 740) break; }
     perk = {size, lines: [perkText]};
   }
-  const perkH = !perkText ? 0 : perk.lines.length > 1 ? 190 : 132, perkGap = perkText ? 52 : 12;
+  const list = variant?.list;                             // вместо плашки — список преимуществ (2 колонки с галочками)
+  if (list) perk = {size: 46, lines: []};
+  const perkH = list ? 40 + Math.ceil(list.length / 2) * 72 : !perkText ? 0 : perk.lines.length > 1 ? 190 : 132, perkGap = perkText || list ? 52 : 12;
   const cond = lowDown(f) && f.steps.length ? `за наличные или при взносе от ${lowDown(f).fullFrom}%` : '';
   const priceH = cond ? 272 : 230;
   const below = 36 + (old ? 128 : 0) + priceH + 34 + perkH + perkGap + 140 + 40;     // всё, что ниже планировки
-  const pw = 860, ph = Math.max(420, Math.min(perkText ? 800 : 920, H - y - below));   // без нижней плашки планировка крупнее
+  const pw = 860, ph = Math.max(420, Math.min(perkText || list ? 800 : 920, H - y - below));   // без нижней плашки планировка крупнее
   softCard(c, cx - pw / 2, y, pw, ph, 48);
   // плашка над планировкой: «Видовая квартира» (высокий этаж); в семейном варианте это уже сказано в заголовке
   const badges = [];
@@ -572,9 +576,18 @@ async function makeStory(f, vi = 0) {
   y += priceH + 34;
 
   // второе преимущество
-  if (perkText) rr(c, cx - 400, y, 800, perkH, 50, ST.peach);
+  if (list) {
+    rr(c, cx - 440, y, 880, perkH, 50, ST.peach);
+    list.forEach((s, i) => {
+      const lx = cx - 410 + (i % 2) * 430, ly = y + 20 + Math.floor(i / 2) * 72 + 36;
+      c.save(); c.fillStyle = ST.blue; c.beginPath(); c.arc(lx + 22, ly, 22, 0, Math.PI * 2); c.fill(); c.restore();
+      text(c, '✓', lx + 22, ly + 13, {size: 34, weight: 900, color: '#fff', align: 'center'});
+      text(c, s, lx + 58, ly + 15, {size: 40, weight: 800, color: ST.blue, max: 360});
+    });
+  }
+  if (perkText && !list) rr(c, cx - 400, y, 800, perkH, 50, ST.peach);
   const pls = perk.lines.length, plh = perk.size * 1.1;
-  if (perkText) perk.lines.forEach((l, i) => text(c, l, cx, y + perkH / 2 + perk.size * 0.36 + (i - (pls - 1) / 2) * plh, {size: perk.size, weight: 900, color: ST.blue, align: 'center', max: 780}));
+  if (perkText && !list) perk.lines.forEach((l, i) => text(c, l, cx, y + perkH / 2 + perk.size * 0.36 + (i - (pls - 1) / 2) * plh, {size: perk.size, weight: 900, color: ST.blue, align: 'center', max: 780}));
   y += perkH + perkGap;
 
   // две карточки
