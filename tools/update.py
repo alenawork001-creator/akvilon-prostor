@@ -36,6 +36,8 @@ FEEDS = [
     'https://ai.allio.agency/feeds/cian_mos_studiya1_komnatnayaevro_2_k2_komnatnayaevro_3_kdeluxejunior_suitestandardstudiosuperior_1.xml',
     'https://ai.allio.agency/feeds/cian_mos_studiya1_komnatnayaevro_2_k2_komnatnayaevro_3_kevro_4_kevro_5_k_2.xml',
     'https://ai.allio.agency/feeds/cian_mos_studiya1_komnatnayaevro_2_k2_komnatnayaevro_3_k3_komnatnayaevro_4_k4_komnatnayaevro_5_k_1.xml',
+    # ЛОТ от Аквилон — фид в формате Яндекс.Недвижимости (realty-feed), разбирается parse_yandex
+    'https://ai.allio.agency/feeds/yandex_mos_studiyaevro_5_k1_komnatnayaevro_2_k2_komnatnayaevro_3_k3_komnatnayaevro_4_kevro_6_k_1.xml',
 ]
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT = os.path.join(ROOT, 'flats.json')
@@ -62,7 +64,11 @@ PROJECTS = {
                 'url': 'https://msk.group-akvilon.ru/project/neksus-ot-akvilon/'},
     '4362456': {'name': 'Инди Тауэрз', 'addr': 'Москва, САО, ул. Куусинена, вл. 21, 21А', 'metro': 'Зорге', 'walk': 5,
                 'url': 'https://msk.group-akvilon.ru/project/indi-tauerz-ot-akvilon/'},
+    '4527975': {'name': 'ЛОТ', 'addr': 'Москва, ЮАО, Даниловский район, Жуков проезд, 21', 'metro': 'Павелецкая', 'walk': 10,
+                'url': 'https://msk.group-akvilon.ru/project/lot-ot-akvilon/'},
 }
+YDECOR = {'без отделки': 'Без отделки', 'предчистовая': 'Предчистовая', 'чистовая': 'Чистовая отделка',
+          'под ключ': 'Чистовая отделка', 'white box': 'Предчистовая'}
 # ЖК, где все квартиры продаются в предчистовой отделке (в фиде у Бисайда стоит «чистовая»)
 BASE_PREFINE = {'4704846'}
 HOTEL_TYPES = {'Studio', 'Standard', 'Deluxe', 'Superior', 'Junior Suite'}   # номера апарт-отеля (Сигнал, корпуса 3–4)
@@ -161,8 +167,69 @@ def mirror_floor(url):
     return r[0] if r else url
 
 
+def parse_yandex(root):
+    """Фид Яндекс.Недвижимости (realty-feed/offer) → те же поля, что и у фидов ЦИАН."""
+    ns = {'y': root.tag[1:].split('}')[0]} if root.tag.startswith('{') else None
+    def T(o, path):
+        if ns:
+            path = '/'.join('y:' + p for p in path.split('/'))
+        return (o.findtext(path, namespaces=ns) or '').strip() if o is not None else ''
+    flats, P = {}, None
+    photos, n = collections.Counter(), 0
+    offers = root.findall('y:offer', ns) if ns else root.findall('offer')
+    for o in offers:
+        ext = o.get('internal-id') or ''
+        pid = T(o, 'yandex-building-id')
+        price = num(T(o, 'price/value'), lambda x: int(float(x)))
+        if not ext or not pid or not price:
+            continue
+        jk = T(o, 'building-name')
+        studio = T(o, 'studio') in ('1', 'true', 'да')
+        rooms = num(T(o, 'rooms'), int)
+        q, y = num(T(o, 'ready-quarter'), int), T(o, 'built-year')
+        sec = T(o, 'building-section')
+        m = re.match(r'(\S+)\s+корпус$', sec)
+        imgs = (o.findall('y:image', ns) if ns else o.findall('image'))
+        plan = next((i.text.strip() for i in imgs if i.get('tag') == 'plan' and i.text), None)
+        f = {
+            'id': short_id(ext), 'p': pid,
+            'h': f'Корпус {m[1]}' if m else sec,
+            's': '', 'no': T(o, 'location/apartment'),
+            'fl': num(T(o, 'floor'), int), 'ff': num(T(o, 'floors-total'), int),
+            'r': 0 if studio else rooms, 'eu': 0,
+            'a': num(T(o, 'area/value')), 'la': num(T(o, 'living-space/value')), 'ka': num(T(o, 'kitchen-space/value')),
+            'pr': price,
+            'dec': YDECOR.get(T(o, 'renovation').lower(), T(o, 'renovation').capitalize()),
+            'ch': num(T(o, 'ceiling-height')),
+            'd': f'{q} кв. {y}' if q and y else (y or ''),
+            'dk': int(y) * 10 + q if q and y.isdigit() else 0,
+            'img': plan, 'ap': 1 if T(o, 'apartments') in ('1', 'true', 'да') else 0, 'ph': 0,
+        }
+        if f['ka'] is not None and f['ka'] < 3:
+            f['ka'] = None
+        wc = T(o, 'bathroom-unit')
+        if wc:
+            f['wc'] = 1 if 'совмещ' in wc or 'раздель' in wc else num(wc, int)
+        flats[f['id']] = f
+        if P is None:
+            P = {'id': pid, 'jk': jk, 'lat': [], 'lng': [], 'addr': collections.Counter(), 'desc': T(o, 'description')}
+        P['lat'].append(num(T(o, 'location/latitude')))
+        P['lng'].append(num(T(o, 'location/longitude')))
+        P['addr'][T(o, 'location/address')] += 1
+        n += 1
+        for i in imgs:
+            if i.text and '/f551/' in i.text and i.get('tag') != 'plan':
+                photos[i.text.strip()] += 1
+    if not flats:
+        return {}, None
+    P['cand'] = [u for u, k in photos.most_common(24) if k >= n * 0.5]
+    return flats, P
+
+
 def parse(raw):
     root = ET.fromstring(raw)
+    if root.tag.endswith('realty-feed'):
+        return parse_yandex(root)
     flats, P = {}, None
     house_photos = collections.defaultdict(collections.Counter)
     house_n = collections.Counter()
