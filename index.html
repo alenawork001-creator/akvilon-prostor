@@ -186,6 +186,12 @@ html.noscroll{overflow:hidden}
 .fm-box{position:relative;background:var(--bg);border-radius:30px;width:min(1200px,100%);height:min(820px,calc(100vh - 48px));display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:16px;padding:16px;overflow:hidden;box-shadow:0 20px 60px rgba(1,46,69,.35)}
 .fm-x{position:absolute;right:26px;top:26px;z-index:2;border:0;width:42px;height:42px;border-radius:14px;background:var(--blue-soft);color:var(--blue);font-size:26px;font-weight:700;line-height:1}
 .fm-x:hover{background:var(--blue);color:#fff}
+/* квартира — отдельной страницей в своей вкладке (не всплывающим окном) */
+#fm{background:var(--bg);animation:none;overflow-y:auto;align-items:flex-start}
+#fm .fm-box{box-shadow:none;width:min(1440px,100%);height:auto;min-height:calc(100vh - 48px);margin:0 auto}
+#fm .fm-plan{position:sticky;top:0;height:calc(100vh - 80px)}
+#fm .fm-info{overflow:visible}
+.fm-back{display:inline-flex;align-items:center;gap:6px;background:var(--blue-soft);color:var(--blue);border:0;border-radius:12px;padding:8px 14px;font:inherit;font-weight:800;font-size:14px;cursor:pointer;text-decoration:none;align-self:flex-start}
 .fm-plan{background:var(--card);border-radius:26px;padding:18px;display:flex;flex-direction:column;gap:12px;min-height:0}
 .fm-top{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap}
 .pill{background:var(--ink);color:#fff;border-radius:14px;padding:6px 14px;font-weight:700;font-size:14px}
@@ -276,6 +282,8 @@ html.noscroll{overflow:hidden}
   #fm{padding:0;align-items:stretch}
   .fm-box{grid-template-columns:1fr;grid-template-rows:auto auto;border-radius:0;height:100%;overflow-y:auto;align-content:start;padding:10px}
   .fm-plan{height:min(64vh,540px)}
+  #fm .fm-plan{position:static;height:min(64vh,540px)}
+  #fm .fm-box{min-height:100%;height:auto;overflow:visible}
   .fm-plan,.fm-info{min-height:auto}
   .fm-info{overflow:visible}
   .fm-x{right:18px;top:18px}
@@ -1017,7 +1025,7 @@ function flatList(p, F) {
 function fcard(f, multi) {
   const st = recent.get(f.id);
   const b = f.bk ? '<span class="badge bk">Бронь</span>' : st === 'back' ? '<span class="badge new">Снова в продаже</span>' : st === 'new' ? '<span class="badge new">Новая</span>' : '';
-  return `<a class="fc ${f.bk ? 'isbk' : ''} ${st === 'bk' || st === 'back' ? 'flash' : ''}" href="#kv-${f.id}" data-id="${f.id}">
+  return `<a class="fc ${f.bk ? 'isbk' : ''} ${st === 'bk' || st === 'back' ? 'flash' : ''}" href="#kv-${f.id}" target="_blank" rel="noopener" data-id="${f.id}">
     <div class="tags">${b}${f.steps.length && !f.bk ? `<span class="dbadge">${esc(CONFIG.discountName)} <b>${discLabel(f)}</b></span>` : ''}</div>
     <div class="plan">${f.img ? `<img src="${esc(f.img)}" alt="Планировка" loading="lazy" onload="natural(this)">` : '<span class="fine">Планировка по запросу</span>'}</div>
     ${multi ? `<div class="jk">${esc(PRJ[f.p]?.name || '')}</div>` : ''}<div class="t">${rooms(f)}, ${area(f.a)}</div>
@@ -1042,7 +1050,7 @@ function flatModal(f) {
   const tags = [f.view ? `Окна ${f.view}` : '', f.dec, f.eu ? 'Европланировка' : '', f.ap ? 'Апартаменты' : '', f.ph ? 'Пентхаус' : '', f.dk && f.dk < NOWQ ? 'Дом сдан' : ''].filter(Boolean);
   return `
   <div class="fm-box" role="dialog" aria-modal="true" aria-label="${esc(rooms(f))}, ${esc(area(f.a))}">
-    <button class="fm-x" data-close aria-label="Закрыть">×</button>
+    <button class="fm-x" data-close aria-label="К списку квартир ЖК" title="К списку квартир ЖК">×</button>
     <div class="fm-plan">
       <div class="fm-top">
         <span class="pill">${rooms(f)}</span><span class="pill soft">${esc(f.h.replace(/^ЗИЛАРТ\s+/i, ''))} · этаж ${f.fl}</span>
