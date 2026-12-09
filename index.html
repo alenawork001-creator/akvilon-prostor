@@ -430,7 +430,7 @@ html.noscroll{overflow:hidden}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="calc.js?v=8"></script>
-<script src="share.js?v=50" defer></script>
+<script src="share.js?v=51" defer></script>
 <script>
 /* ===== Настройки агентства. Заполните, когда Аквилон пришлёт условия — блоки появятся сами ===== */
 const CONFIG = {
@@ -1079,9 +1079,9 @@ function flatModal(f) {
       </details>
       <div class="fm-price num">
         ${CONFIG.bookingFee ? `<div class="pline book"><span>Стоимость брони${CONFIG.bookingDays ? ' · срок ' + CONFIG.bookingDays + ' дней' : ''}</span><b>${fmt(CONFIG.bookingFee)}</b></div>` : ''}
-        ${hasBase ? `<div class="pline"><span>Базовая цена сайта</span><b><s>${fmt(f.mp)}</s></b></div>` : ''}
+        ${hasBase ? `<div class="pline"><span>Цена без скидки</span><b><s>${fmt(f.mp)}</s></b></div>` : ''}
         ${f.finX ? `<div class="pline"><span>Цена в предчистовой отделке</span><b>${fmt(f.pr - f.finX)}</b></div><div class="pline finl"><span>Чистовая отделка ${fmt(AKV.finishPerM2)} × ${area(f.a)}</span><b>+${fmt(f.finX)}</b></div>` : ''}
-        <div class="pline"><span>${f.finX ? 'Цена с чистовой отделкой' : 'Цена на сайте' + (hasBase ? ' (спецпредложение)' : '')}</span><b>${fmt(f.pr)}</b></div>
+        <div class="pline"><span>${f.finX ? 'Цена с чистовой отделкой' : (hasBase ? `Цена со скидкой застройщика −${Math.round((1 - f.pr / f.mp) * 100)}%` : 'Цена на сайте застройщика')}</span><b>${fmt(f.pr)}</b></div>
         ${f.steps.map((s, i) => `<div class="pline disc"><span>${esc(CONFIG.discountName)} ${s.pct}%</span><b>−${fmt(s.cut)}</b></div>` +
           (i < f.steps.length - 1 ? `<div class="pline"><span>Цена после скидки ${s.pct}%</span><b>${fmt(s.to)}</b></div>` : '')).join('')}
       </div>

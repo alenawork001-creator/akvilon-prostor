@@ -335,7 +335,7 @@ def dev_index():
 def dev_id(idx, f):
     c = [r for r in idx.get((DEV_SLUG.get(f['p']), str(f.get('no') or '').strip()), [])
          if abs(float(r.get('area') or 0) - (f.get('a') or 0)) < 0.6 and (not f.get('fl') or r.get('floor') == f['fl'])]
-    return c[0]['id'] if len(c) == 1 else None
+    return c[0] if len(c) == 1 else None
 
 
 def fingerprint(rel):
@@ -411,9 +411,22 @@ def main():
     out, gone, back = [], 0, 0
     for fid, f in fresh.items():
         prev = old.get(fid)
-        dv = dev_id(didx, f) if didx is not None else None
-        if dv or (prev or {}).get('dev'):
-            f['dev'] = dv or prev['dev']
+        # цена — как на сайте застройщика: в фидах ЦИАН стоит цена без скидки (на сайте она зачёркнута)
+        f['fpr'] = f['pr']                       # цена из фида — для сверки
+        row = dev_id(didx, f) if didx is not None else None
+        if row:
+            f['dev'] = row['id']
+            dp, do = int(row.get('price') or 0), int(row.get('original_price') or 0)
+            if dp:
+                f['pr'] = dp
+                if do > dp:
+                    f['mp'] = do
+        elif prev and prev.get('dev'):           # сайт не ответил — берём прежние ссылку и цену, если фид не менялся
+            f['dev'] = prev['dev']
+            if prev.get('fpr') == f['fpr']:
+                f['pr'] = prev['pr']
+                if prev.get('mp'):
+                    f['mp'] = prev['mp']
         if prev and prev.get('bk'):
             back += 1
         f['since'] = (prev or {}).get('since') or now_s

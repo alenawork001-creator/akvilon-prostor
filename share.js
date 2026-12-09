@@ -207,8 +207,8 @@ async function makePdf(f) {
   let y = top + ph + 30;
   const hasBase = f.mp && f.mp > f.pr;
   const lines = [];
-  if (hasBase) lines.push(['Базовая цена сайта', fmt(f.mp), 'strike']);
-  lines.push([`Цена на сайте${hasBase ? ' (спецпредложение)' : ''}`, fmt(f.pr)]);
+  if (hasBase) lines.push(['Цена без скидки', fmt(f.mp), 'strike']);
+  lines.push([hasBase ? `Цена со скидкой застройщика −${Math.round((1 - f.pr / f.mp) * 100)}%` : 'Цена на сайте застройщика', fmt(f.pr)]);
   f.steps.forEach((s, i) => {
     lines.push([`${CONFIG.discountName} ${s.pct}%`, '−' + fmt(s.cut), 'disc']);
   });
