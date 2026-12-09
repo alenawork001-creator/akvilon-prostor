@@ -229,6 +229,12 @@ document.addEventListener('click', e => {
   const fb = document.querySelector('.fm-box'); if (fb) fb.scrollTop = fy; scrollTo(0, wy);
 });
 
+/* ================= Выбранная рассрочка (идёт в PDF) ================= */
+// SEL[id] = {key, ...снимок цифр варианта}; обновляется при каждой перерисовке калькулятора
+const SEL = {};
+const varKey = v => v.kind === 'F' ? `F${v.mp}_${v.ip}` : v.kind === 'E' ? 'E' : 'P' + v.rows.length;
+const akvSelected = f => SEL[f?.id] || null;
+
 /* ================= Окно квартиры: блок «Калькулятор Аквилон» ================= */
 const AK = {id: null};
 const pct = (x, d = 1) => (x * 100).toLocaleString('ru-RU', {maximumFractionDigits: d}) + '%';
@@ -261,7 +267,7 @@ function akFinish(f, S, O) {
   return O.finish ? `<div class="fine akv-note">${S.finish ? `Расчёт с чистовой отделкой: +${rub(finishCost(f))} (${fmt(AKV.finishPerM2)} × ${area(f.a)}), скидка на отделку не действует.` : 'Расчёт в предчистовой отделке. Чистовую можно выбрать кнопкой выше.'}</div>` : '';
 }
 function akSched(v) {
-  return `<details class="akv-sch"><summary>График платежей</summary><div class="akv-tbl"><table class="num"><tr><th>Мес.</th><th>Долг на начало</th><th>Удорожание</th><th>Платёж</th><th>Промежут.</th><th>Долг на конец</th></tr>${v.rows.map(r => `<tr><td>${r.m}</td><td>${rub(r.start)}</td><td>${rub(r.int)}</td><td>${rub(r.pay)}</td><td>${r.mid ? rub(r.mid) : ''}</td><td>${rub(r.end)}</td></tr>`).join('')}</table></div></details>`;
+  return `<details class="akv-sch"><summary>График платежей</summary><div class="akv-tbl"><table class="num"><tr><th>Мес.</th><th>Платёж</th><th>Промежут.</th><th>Остаток</th></tr>${v.rows.map(r => `<tr><td>${r.m}</td><td>${rub(r.pay)}</td><td>${r.mid ? rub(r.mid) : ''}</td><td>${rub(r.end)}</td></tr>`).join('')}</table></div></details>`;
 }
 function akInst(f, S) {
   const O = AKV.objects[S.obj], date = akDate(S);
@@ -272,21 +278,29 @@ function akInst(f, S) {
   const x = installmentCalc({obj: S.obj, price: f.pr, pv: S.pv / 100, n: S.n, date, finish: S.finish, area: f.a});
   const ok = x.vars.filter(v => v.ok).sort((a, b) => a.total - b.total), no = x.vars.filter(v => !v.ok);
   const fmtD = d => d.toLocaleDateString('ru-RU');
+  // снимок выбранного варианта для PDF (пересчитывается при смене ПВ/срока/даты/отделки)
+  const sel = SEL[f.id], sv = sel && ok.find(v => varKey(v) === sel.key);
+  if (sel && !sv) delete SEL[f.id];
+  if (sv) {
+    const len = sv.kind === 'P' ? sv.rows.length : S.n, mids = [];
+    if (sv.mid12) mids.push(['Промежуточный, 12-й мес.', sv.mid12]);
+    if (sv.mid24) mids.push(['Промежуточный, 24-й мес.', sv.mid24]);
+    if (sv.mid20) mids.push(['Промежуточный, 20-й мес.', sv.mid20]);
+    SEL[f.id] = {key: sel.key, name: sv.name, len, till: fmtD(edate(date, len)), pv: sv.pvSum ?? x.pvSum,
+      pvPct: sv.kind === 'P' ? AKV.promo.pv * 100 : S.pv, monthly: sv.monthly, last: sv.last, mids, obj: S.obj, finish: S.finish};
+  }
   const card = v => {
-    const len = v.kind === 'P' ? v.rows.length : S.n;
+    const len = v.kind === 'P' ? v.rows.length : S.n, picked = SEL[f.id]?.key === varKey(v);
     const mids = v.kind === 'P' ? (v.mid20 ? `<div><small>Промежуточный, 20-й мес.</small><b>${rub(v.mid20)}</b></div>` : '')
       : (v.mid12 ? `<div><small>Промежуточный, 12-й мес.</small><b>${rub(v.mid12)}</b></div>` : '') + (v.mid24 ? `<div><small>Промежуточный, 24-й мес.</small><b>${rub(v.mid24)}</b></div>` : '');
-    return `<div class="akv-var ${v === x.best ? 'best' : ''}">
-      <div class="akv-vt"><b>${esc(v.name)}</b>${v === x.best ? '<span class="akv-best">выгоднее всего</span>' : ''}</div>
+    return `<div class="akv-var ${v === x.best ? 'best' : ''} ${picked ? 'picked' : ''}" data-akv-pick="${varKey(v)}" role="button" tabindex="0">
+      <div class="akv-vt"><b>${esc(v.name)}</b>${v === x.best ? '<span class="akv-best">выгоднее всего</span>' : ''}<span class="akv-pickb">${picked ? '✓ Выбрано · в PDF' : 'Выбрать'}</span></div>
       <div class="akv-grid num">
         <div class="akv-term"><small>Срок рассрочки</small><b>${len} мес. · до ${fmtD(edate(date, len))}</b></div>
         <div><small>ПВ${v.kind === 'P' ? ' 27%' : ''} (с бронью)</small><b>${rub(v.pvSum ?? x.pvSum)}</b></div>
         <div><small>${v.kind === 'E' ? 'Платёж в месяц' : 'Ежемесячно'}</small><b>${rub(v.monthly)}</b></div>
         ${mids}
         <div><small>Последний платёж${v.n ? ` (${v.n}-й мес.)` : ''}</small><b>${rub(v.last)}</b></div>
-        <div><small>Бронирование 1%</small><b>${rub(v.book)}</b></div>
-        <div class="tot"><small>Итог договора</small><b>${rub(v.total)}</b></div>
-        <div><small>К цене без скидки</small><b>${v.markupPct >= 0 ? '+' : ''}${pct(v.markupPct, 2)}</b></div>
       </div>${akSched(v)}</div>`;
   };
   return `<div class="akv-in">
@@ -297,8 +311,7 @@ function akInst(f, S) {
     <div class="akv-terms"><span class="fine">Срок рассрочки (макс. ${maxN} мес. — до ${fmtD(D(O.until))}):</span>${[...new Set([3, 6, 8, 10, 12, 18, 24, 30, 36].filter(m => m <= maxN).concat(maxN, S.n, probe.fixedRange[1] >= probe.fixedRange[0] ? probe.fixedRange[1] : []))].sort((a, b) => a - b).map(m =>
       `<button class="${m === S.n ? 'on' : ''} ${probe.pvR >= .05 && m >= probe.fixedRange[0] && m <= probe.fixedRange[1] ? '' : 'eq'}" data-akv-n="${m}" title="${probe.pvR >= .05 && m >= probe.fixedRange[0] && m <= probe.fixedRange[1] ? 'все варианты' : 'только равными платежами / акция'}">${m} мес.</button>`).join('')}</div>
     ${akFinish(f, S, O)}
-    <div class="fine akv-note">Фикс. % + промежуточные: ${x.pvR < .05 ? 'недоступны при ПВ менее 5%' : x.fixedRange[1] >= x.fixedRange[0] ? `${x.fixedRange[0]}–${x.fixedRange[1]} мес.` : 'недоступны'} · равными платежами: 1–${x.equalMax} мес. · рассрочка по объекту до ${D(O.until).toLocaleDateString('ru-RU')}.
-      Удорожание ${O.inst.map(pct).join(' / ')} годовых по годам, ежемесячная капитализация. ПВ ${pct(S.pv / 100)} = ${rub(x.pvSum)}, к рассрочке ${rub(x.rest)}.</div>
+    <div class="fine akv-note">Фикс. % + промежуточные: ${x.pvR < .05 ? 'недоступны при ПВ менее 5%' : x.fixedRange[1] >= x.fixedRange[0] ? `${x.fixedRange[0]}–${x.fixedRange[1]} мес.` : 'недоступны'} · равными платежами: 1–${x.equalMax} мес. · рассрочка по объекту до ${D(O.until).toLocaleDateString('ru-RU')}. ПВ ${pct(S.pv / 100)} = ${rub(x.pvSum)}, к рассрочке ${rub(x.rest)}.</div>
     ${ok.length ? ok.map(card).join('') : '<div class="warn">При этих условиях нет доступных вариантов — измените ПВ или срок.</div>'}
     ${no.length ? `<details class="akv-no"><summary>Недоступные варианты (${no.length})</summary>${no.map(v => `<div class="pline"><span>${esc(v.name)}</span><b>${esc(v.status)}</b></div>`).join('')}</details>` : ''}`;
 }
@@ -335,6 +348,11 @@ function akBank(f, S) {
 
 function akRedraw() { const el = document.getElementById('akv'), f = BY[AK.id]; if (el && f) el.outerHTML = akvBlock(withFinish(f)); }
 document.addEventListener('click', e => {
+  const pk = e.target.closest('[data-akv-pick]');
+  if (pk && !e.target.closest('details, summary, a, button:not(.akv-pickb)')) {
+    const k = pk.dataset.akvPick; if (SEL[AK.id]?.key === k) delete SEL[AK.id]; else SEL[AK.id] = {key: k};
+    akRedraw(); return;
+  }
   const nb = e.target.closest('[data-akv-n]'); if (nb) { AK.n = +nb.dataset.akvN; akRedraw(); return; }
   const t = e.target.closest('[data-akv-tab]'); if (!t) return;
   AK.tab = t.dataset.akvTab; akRedraw();
@@ -366,6 +384,12 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .akv-terms button{border:1px solid var(--line,#dde5ee);background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .akv-terms button.eq{color:var(--muted)}.akv-terms button.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .akv-term{grid-column:1/-1}.akv-term b{color:var(--blue)}
+.akv-var[data-akv-pick]{cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.akv-var[data-akv-pick]:hover{border-color:var(--blue)}
+.akv-var.picked{border-color:var(--blue);box-shadow:0 0 0 2px rgba(25,118,210,.25);background:#f3f8fe}
+.akv-pickb{margin-left:auto;border:1.5px solid var(--blue);color:var(--blue);border-radius:10px;padding:3px 10px;font-size:12px;font-weight:800;white-space:nowrap}
+.akv-var.picked .akv-pickb{background:var(--blue);color:#fff}
+.akv-vt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .akv-var{border:1px solid var(--line,#dde5ee);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
 .akv-var.best{border-color:#2da44a;box-shadow:0 0 0 2px rgba(45,164,74,.15)}
 .akv-vt{display:flex;justify-content:space-between;gap:8px;align-items:center}.akv-best{background:#e3f6e8;color:#17703a;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800}

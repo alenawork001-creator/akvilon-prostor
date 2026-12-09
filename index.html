@@ -419,8 +419,8 @@ html.noscroll{overflow:hidden}
 <div class="toast" id="toast" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
-<script src="calc.js?v=5"></script>
-<script src="share.js?v=44" defer></script>
+<script src="calc.js?v=7"></script>
+<script src="share.js?v=45" defer></script>
 <script>
 /* ===== Настройки агентства. Заполните, когда Аквилон пришлёт условия — блоки появятся сами ===== */
 const CONFIG = {
@@ -1180,7 +1180,9 @@ document.addEventListener('click', e => {
     return;
   }
   if (e.target.closest('[data-close]') || e.target.id === 'fm') return requestClose();
-  const card = e.target.closest('a[href^="#kv-"]'); if (card && route() !== card.getAttribute('href').slice(1)) openedInApp = true;
+  // квартира открывается в новой вкладке, текущая страница остаётся как есть
+  const card = e.target.closest('a[href^="#kv-"]');
+  if (card && !e.defaultPrevented) { e.preventDefault(); window.open(location.pathname + location.search + card.getAttribute('href'), '_blank'); return; }
   const t = e.target.closest('button'); if (!t) return;
   const p = getP(route()); if (!p) return;
   const F = filt(p.id);

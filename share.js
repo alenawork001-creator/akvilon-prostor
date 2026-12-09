@@ -259,6 +259,21 @@ async function makePdf(f) {
       text(c, `${names(low)} — от цены ${fmt(low[0].price)} (скидка ${low[0].disc}% от спецпредложения).`, M + 16, ny, bold);
       if (full.length) { ny += 13; text(c, `${names(full)} — от цены ${fmt(full[0].price)}${f.steps.length ? ` (скидка ${f.steps[0].pct}%)` : ''}, без удорожания.`, M + 16, ny, bold); }
     } else text(c, `${L.every(x => !x.monthly) ? 'Без удорожания, промежуточных платежей нет. ' : ''}Расчёт от цены ${fmt(L[0].price)} при брони сегодня.`, M + 16, ny, plain);
+  } else if (akvSelected(f)) {
+    // рассрочка, выбранная в калькуляторе на сайте
+    const s = akvSelected(f), items = [['Срок рассрочки', `${s.len} мес. · до ${s.till}`], [`Первоначальный взнос ${String(s.pvPct).replace('.', ',')}%`, fmt(s.pv)],
+      ['Ежемесячный платёж', fmt(s.monthly)], ...s.mids.map(([k, v]) => [k, fmt(v)])];
+    if (Math.abs(s.last - s.monthly) > 1) items.push([`Последний платёж (${s.len}-й мес.)`, fmt(s.last)]);
+    const cols = 3, cw = (bw2 - 36) / cols, rows2 = Math.ceil(items.length / cols), bh3 = 52 + rows2 * 40 + 8;
+    rr(c, M, y, bw2, bh3, 16, SH.accentSoft);
+    text(c, 'Рассрочка: ' + s.name, M + 18, y + 26, {size: 14, weight: 900, color: SH.accentInk, max: bw2 - 36});
+    items.forEach(([k, v], i) => {
+      const xx = M + 18 + (i % cols) * cw, yy = y + 52 + Math.floor(i / cols) * 40;
+      text(c, k, xx, yy, {size: 9, color: SH.muted, max: cw - 10});
+      text(c, v, xx, yy + 18, {size: 13, weight: 900, color: SH.ink, max: cw - 10});
+    });
+    y += bh3;
+    text(c, `Расчёт по калькулятору Аквилон${s.finish ? ', с чистовой отделкой' : ''}. Условия действуют на дату расчёта.`, M, y + 14, {size: 8.5, color: SH.muted, max: bw2});
   } else {
     rr(c, M, y, bw2, 64, 16, SH.accentSoft);
     text(c, 'Рассрочка', M + 18, y + 26, {size: 14, weight: 900, color: SH.accentInk});
