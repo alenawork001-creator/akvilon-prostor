@@ -271,12 +271,15 @@ function akInst(f, S) {
   if (!S.n || S.n > maxN) S.n = probe.fixedRange[1] >= probe.fixedRange[0] && probe.pvR >= .05 ? probe.fixedRange[1] : maxN || 1;
   const x = installmentCalc({obj: S.obj, price: f.pr, pv: S.pv / 100, n: S.n, date, finish: S.finish, area: f.a});
   const ok = x.vars.filter(v => v.ok).sort((a, b) => a.total - b.total), no = x.vars.filter(v => !v.ok);
+  const fmtD = d => d.toLocaleDateString('ru-RU');
   const card = v => {
+    const len = v.kind === 'P' ? v.rows.length : S.n;
     const mids = v.kind === 'P' ? (v.mid20 ? `<div><small>Промежуточный, 20-й мес.</small><b>${rub(v.mid20)}</b></div>` : '')
       : (v.mid12 ? `<div><small>Промежуточный, 12-й мес.</small><b>${rub(v.mid12)}</b></div>` : '') + (v.mid24 ? `<div><small>Промежуточный, 24-й мес.</small><b>${rub(v.mid24)}</b></div>` : '');
     return `<div class="akv-var ${v === x.best ? 'best' : ''}">
       <div class="akv-vt"><b>${esc(v.name)}</b>${v === x.best ? '<span class="akv-best">выгоднее всего</span>' : ''}</div>
       <div class="akv-grid num">
+        <div class="akv-term"><small>Срок рассрочки</small><b>${len} мес. · до ${fmtD(edate(date, len))}</b></div>
         <div><small>ПВ${v.kind === 'P' ? ' 27%' : ''} (с бронью)</small><b>${rub(v.pvSum ?? x.pvSum)}</b></div>
         <div><small>${v.kind === 'E' ? 'Платёж в месяц' : 'Ежемесячно'}</small><b>${rub(v.monthly)}</b></div>
         ${mids}
@@ -291,6 +294,8 @@ function akInst(f, S) {
       <label>Срок, мес.<input type="number" data-akv="n" min="1" max="${maxN}" step="1" value="${S.n}"></label>
       <label>Дата договора<input type="date" data-akv="date" value="${esc(S.date)}"></label>
     </div>
+    <div class="akv-terms"><span class="fine">Срок рассрочки (макс. ${maxN} мес. — до ${fmtD(D(O.until))}):</span>${[...new Set([3, 6, 8, 10, 12, 18, 24, 30, 36].filter(m => m <= maxN).concat(maxN, S.n, probe.fixedRange[1] >= probe.fixedRange[0] ? probe.fixedRange[1] : []))].sort((a, b) => a - b).map(m =>
+      `<button class="${m === S.n ? 'on' : ''} ${probe.pvR >= .05 && m >= probe.fixedRange[0] && m <= probe.fixedRange[1] ? '' : 'eq'}" data-akv-n="${m}" title="${probe.pvR >= .05 && m >= probe.fixedRange[0] && m <= probe.fixedRange[1] ? 'все варианты' : 'только равными платежами / акция'}">${m} мес.</button>`).join('')}</div>
     ${akFinish(f, S, O)}
     <div class="fine akv-note">Фикс. % + промежуточные: ${x.pvR < .05 ? 'недоступны при ПВ менее 5%' : x.fixedRange[1] >= x.fixedRange[0] ? `${x.fixedRange[0]}–${x.fixedRange[1]} мес.` : 'недоступны'} · равными платежами: 1–${x.equalMax} мес. · рассрочка по объекту до ${D(O.until).toLocaleDateString('ru-RU')}.
       Удорожание ${O.inst.map(pct).join(' / ')} годовых по годам, ежемесячная капитализация. ПВ ${pct(S.pv / 100)} = ${rub(x.pvSum)}, к рассрочке ${rub(x.rest)}.</div>
@@ -330,6 +335,7 @@ function akBank(f, S) {
 
 function akRedraw() { const el = document.getElementById('akv'), f = BY[AK.id]; if (el && f) el.outerHTML = akvBlock(withFinish(f)); }
 document.addEventListener('click', e => {
+  const nb = e.target.closest('[data-akv-n]'); if (nb) { AK.n = +nb.dataset.akvN; akRedraw(); return; }
   const t = e.target.closest('[data-akv-tab]'); if (!t) return;
   AK.tab = t.dataset.akvTab; akRedraw();
 });
@@ -356,6 +362,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .akv-in input,.akv-in select{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line,#dde5ee);border-radius:10px;background:#fff;color:var(--ink,#0b2a4a)}
 .akv-chk{display:flex;gap:8px;align-items:center;font-size:14px}
 .akv-note{margin:0;line-height:1.45}
+.akv-terms{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.akv-terms .fine{width:100%}
+.akv-terms button{border:1px solid var(--line,#dde5ee);background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.akv-terms button.eq{color:var(--muted)}.akv-terms button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.akv-term{grid-column:1/-1}.akv-term b{color:var(--blue)}
 .akv-var{border:1px solid var(--line,#dde5ee);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
 .akv-var.best{border-color:#2da44a;box-shadow:0 0 0 2px rgba(45,164,74,.15)}
 .akv-vt{display:flex;justify-content:space-between;gap:8px;align-items:center}.akv-best{background:#e3f6e8;color:#17703a;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800}
