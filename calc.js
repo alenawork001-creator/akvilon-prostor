@@ -276,7 +276,8 @@ function akInst(f, S) {
   // по умолчанию — самый длинный срок, при котором доступны фиксированные варианты (их больше всего)
   if (!S.n || S.n > maxN) S.n = probe.fixedRange[1] >= probe.fixedRange[0] && probe.pvR >= .05 ? probe.fixedRange[1] : maxN || 1;
   const x = installmentCalc({obj: S.obj, price: f.pr, pv: S.pv / 100, n: S.n, date, finish: S.finish, area: f.a});
-  const ok = x.vars.filter(v => v.ok).sort((a, b) => a.total - b.total), no = x.vars.filter(v => !v.ok);
+  const pin = v => varKey(v) === 'P' + AKV.promo.long ? 0 : 1;   // новогодняя на 27 мес. (ПВ 27%) — всегда первой
+  const ok = x.vars.filter(v => v.ok).sort((a, b) => pin(a) - pin(b) || a.total - b.total), no = x.vars.filter(v => !v.ok);
   const fmtD = d => d.toLocaleDateString('ru-RU');
   // снимок выбранного варианта для PDF (пересчитывается при смене ПВ/срока/даты/отделки)
   const sel = SEL[f.id], sv = sel && ok.find(v => varKey(v) === sel.key);
