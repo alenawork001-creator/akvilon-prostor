@@ -325,7 +325,7 @@ const isFamily = f => f.r >= CONFIG.family.rooms && f.a >= CONFIG.family.area;
 const familyOwn = f => f.r >= CONFIG.family.rooms ? CONFIG.familyByProject?.[PRJ[f.p]?.name] : null;
 // у ЖК с вариантами по числу комнат (rooms) показываем только их
 const byRooms = f => { const l = CONFIG.storyVariants?.[PRJ[f.p]?.name] || []; return l.some(v => v.rooms) ? l.filter(v => f.r >= v.rooms[0] && f.r <= v.rooms[1] && (!v.house || f.h.startsWith(v.house)) && (!v.fin || (f.dec && f.dec !== 'Без отделки'))) : null; };
-const storyVariants = f => byRooms(f) ? byRooms(f) : familyOwn(f) ? [{tab: CONFIG.family.tab, family: true, own: familyOwn(f)}]
+const storyVariants = f => (CONFIG.storyVariants?.[PRJ[f.p]?.name] || []).some(v => v.only) ? CONFIG.storyVariants[PRJ[f.p].name] : byRooms(f) ? byRooms(f) : familyOwn(f) ? [{tab: CONFIG.family.tab, family: true, own: familyOwn(f)}]
   : [...(isFamily(f) ? [{tab: CONFIG.family.tab, family: true}] : []),
      ...(CONFIG.storyVariants?.[PRJ[f.p]?.name] || []).filter(v => (!v.studio || f.r === 0) && (!v.r || (f.r >= v.r[0] && f.r <= v.r[1])) && (!v.finOnly || f.finX))];
 // главное преимущество — заголовок над планировкой
@@ -508,8 +508,8 @@ async function makeStory(f, vi = 0) {
   const fam = !!variant?.family, hlTop = fam ? 232 : soft ? 180 : 168;     // семейный заголовок: мягче, обычными буквами, с надстрочником
   const isView = f.fl > CONFIG.viewAboveFloor;
   const famTitle = variant?.own ? variant.own.title : isView ? CONFIG.family.viewTitle : CONFIG.family.title;
-  const hl = fitLines(c, fam ? famTitle : storyHeadline(f, p, variant), W - (fam || soft ? 160 : 110), fam ? 100 : soft ? 108 : 128, 900);
-  if (variant?.oneLine) {                       // короткий заголовок — одной строкой: уменьшаем шрифт, пока не поместится
+  const hl = fitLines(c, fam ? famTitle : storyHeadline(f, p, variant), W - (fam || soft ? 160 : 110), fam || soft ? 96 : 128, 900);
+  if (variant?.oneLine && false) {   // раньше: короткий заголовок крупнее; теперь все заголовки одного размера                       // короткий заголовок — одной строкой: уменьшаем шрифт, пока не поместится
     let size = 120; for (; size > 50; size -= 2) { font(c, size, 900); if (c.measureText(variant.title).width <= W - 90) break; }
     hl.size = size; hl.lines = [variant.title];
   }
