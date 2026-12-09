@@ -616,7 +616,7 @@ function filePreview({kind, blob, name, pages, tabs = [], active = 0, onTab}) {
 
 /* ---------- статистика: цель в Метрике после того, как файл действительно сделан ---------- */
 function countGoal(goal, f) {
-  try { if (window.ym) ym(CONFIG.metrikaId, 'reachGoal', goal, {zhk: PRJ[f.p].name, korpus: f.h, kvartira: f.id}); } catch (e) { /* статистика не должна мешать работе */ }
+  try { if (window.ym) ym(CONFIG.metrikaId, 'reachGoal', goal, {site: 'Аквилон', zhk: PRJ[f.p].name, korpus: f.h, kvartira: f.id}); } catch (e) { /* статистика не должна мешать работе */ }
 }
 
 /* ---------- кнопки в окне квартиры ---------- */
