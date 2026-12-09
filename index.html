@@ -276,6 +276,7 @@ html.noscroll{overflow:hidden}
   #fm{padding:0;align-items:stretch}
   .fm-box{grid-template-columns:1fr;grid-template-rows:auto auto;border-radius:0;height:100%;overflow-y:auto;align-content:start;padding:10px}
   .fm-plan{height:min(64vh,540px)}
+  .fm-plan,.fm-info{min-height:auto}
   .fm-info{overflow:visible}
   .fm-x{right:18px;top:18px}
   .fm-top{padding-right:50px}
@@ -375,6 +376,10 @@ html.noscroll{overflow:hidden}
   .tile{padding:14px}.tile span{font-size:13px}
   .fgrid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
 }
+/* кнопка «Выбрать с чистовой отделкой» */
+.chip.finbtn{border:1.5px dashed var(--blue);background:#fff;color:var(--blue);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.chip.finbtn.on{border-style:solid;background:var(--blue);color:#fff}
+.pline.finl b{color:var(--blue);white-space:nowrap}.pline.finl span{min-width:0}
 /* УТП и акции на странице ЖК */
 .about{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin-bottom:16px}
 .usp{margin:0;padding:0 0 0 18px;display:grid;gap:6px;font-size:14px;line-height:1.4}
@@ -398,8 +403,8 @@ html.noscroll{overflow:hidden}
 <div class="toast" id="toast" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
-<script src="calc.js?v=3"></script>
-<script src="share.js?v=41" defer></script>
+<script src="calc.js?v=4"></script>
+<script src="share.js?v=42" defer></script>
 <script>
 /* ===== Настройки агентства. Заполните, когда Аквилон пришлёт условия — блоки появятся сами ===== */
 const CONFIG = {
@@ -407,7 +412,7 @@ const CONFIG = {
   // r — для скольких комнат вариант [от, до] (0 — студии); studio — только студии; soft — заголовок обычными буквами; oneLine — в одну строку
   storyVariants: {
     'Бисайд 2.0': [
-      {tab: 'С отделкой', title: 'Квартира с готовой отделкой', soft: true},
+      {tab: 'С отделкой', title: 'Квартира с готовой отделкой', soft: true, finOnly: true},   // только если выбрана чистовая отделка
       {tab: 'Школа во дворе', title: 'Своя школа в квартале', soft: true, r: [1, 9]},
       {tab: 'Под аренду', title: 'Квартира под аренду', oneLine: true, soft: true, r: [0, 1]},
       {tab: '8 парков рядом', title: '8 парков в шаговой доступности', soft: true}
@@ -1024,10 +1029,10 @@ function flatModal(f) {
       <h2>${rooms(f)}, ${area(f.a)}</h2>
       ${f.bk ? `<div class="warn">Квартира забронирована у застройщика (${hhmm(f.bk)}). Уточните статус перед показом клиенту.</div>` : ''}
       <div class="fm-facts num">
-        ${tile('Этаж', `${f.fl}${f.ff ? ' из ' + f.ff : ''}`)}${tile('Срок сдачи', due(f))}${tile(f.steps.length ? 'Итог за м²' : 'За м²', fmt(f.fp / f.a))}
+        ${tile('ЖК', p.name)}${tile('Этаж', `${f.fl}${f.ff ? ' из ' + f.ff : ''}`)}${tile('Срок сдачи', due(f))}${tile(f.steps.length ? 'Итог за м²' : 'За м²', fmt(f.fp / f.a))}
         ${tile('Корпус', f.h.replace(/^ЗИЛАРТ\s+/i, ''))}${tile('Секция', f.s)}${tile('№ квартиры', f.no)}
       </div>
-      ${tags.length ? `<div class="chips">${tags.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div>` : ''}
+      ${tags.length || canFinish(f) ? `<div class="chips">${tags.map(t => `<span class="chip">${esc(t)}</span>`).join('')}${finishChip(f)}</div>` : ''}
       <details class="fm-more"><summary>Все характеристики</summary>
         <div class="fm-facts num">${tile('Жилая', f.la ? area(f.la) : '')}${tile('Кухня', f.ka ? area(f.ka) : '')}${tile('Потолки', f.ch ? f.ch.toLocaleString('ru-RU') + ' м' : '')}
         ${tile('Санузлы', f.wc)}${tile('Лоджии и балконы', f.lg)}${tile('Вид из окон', f.view)}
@@ -1036,7 +1041,8 @@ function flatModal(f) {
       <div class="fm-price num">
         ${CONFIG.bookingFee ? `<div class="pline book"><span>Стоимость брони${CONFIG.bookingDays ? ' · срок ' + CONFIG.bookingDays + ' дней' : ''}</span><b>${fmt(CONFIG.bookingFee)}</b></div>` : ''}
         ${hasBase ? `<div class="pline"><span>Базовая цена сайта</span><b><s>${fmt(f.mp)}</s></b></div>` : ''}
-        <div class="pline"><span>Цена на сайте${hasBase ? ' (спецпредложение)' : ''}</span><b>${fmt(f.pr)}</b></div>
+        ${f.finX ? `<div class="pline"><span>Цена в предчистовой отделке</span><b>${fmt(f.pr - f.finX)}</b></div><div class="pline finl"><span>Чистовая отделка ${fmt(AKV.finishPerM2)} × ${area(f.a)}</span><b>+${fmt(f.finX)}</b></div>` : ''}
+        <div class="pline"><span>${f.finX ? 'Цена с чистовой отделкой' : 'Цена на сайте' + (hasBase ? ' (спецпредложение)' : '')}</span><b>${fmt(f.pr)}</b></div>
         ${f.steps.map((s, i) => `<div class="pline disc"><span>${esc(CONFIG.discountName)} ${s.pct}%</span><b>−${fmt(s.cut)}</b></div>` +
           (i < f.steps.length - 1 ? `<div class="pline"><span>Цена после скидки ${s.pct}%</span><b>${fmt(s.to)}</b></div>` : '')).join('')}
       </div>
@@ -1067,7 +1073,7 @@ function openModal(id) {
   let el = $('#fm');
   if (!f) { closeModal(true); $('#app').innerHTML = notFound(id); bgKey = null; return; }
   if (!el) { el = document.createElement('div'); el.id = 'fm'; document.body.append(el); document.documentElement.classList.add('noscroll'); }
-  el.innerHTML = flatModal(f); modalFlat = id;
+  el.innerHTML = flatModal(withFinish(f)); modalFlat = id;
   document.title = `${rooms(f)}, ${area(f.a)} · ${PRJ[f.p].name}`;
 }
 function closeModal(silent) {

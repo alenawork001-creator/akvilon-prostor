@@ -63,6 +63,8 @@ PROJECTS = {
     '4362456': {'name': 'Инди Тауэрз', 'addr': 'Москва, САО, ул. Куусинена, вл. 21, 21А', 'metro': 'Зорге', 'walk': 5,
                 'url': 'https://msk.group-akvilon.ru/project/indi-tauerz-ot-akvilon/'},
 }
+# ЖК, где все квартиры продаются в предчистовой отделке (в фиде у Бисайда стоит «чистовая»)
+BASE_PREFINE = {'4704846'}
 HOTEL_TYPES = {'Studio', 'Standard', 'Deluxe', 'Superior', 'Junior Suite'}   # номера апарт-отеля (Сигнал, корпуса 3–4)
 
 
@@ -206,6 +208,8 @@ def parse(raw):
             'ap': 1 if o.findtext('IsApartments') == 'true' else 0,
             'ph': 1 if o.findtext('IsPenthouse') == 'true' else 0,
         }
+        if pid in BASE_PREFINE:     # у застройщика базово предчистовая, чистовая — опция (+45 000 ₽/м², выбирается на сайте)
+            f['dec'] = 'Предчистовая'
         if tp in HOTEL_TYPES:
             f['tp'] = tp            # тип номера апарт-отеля: показываем вместо «1-комн.»
         if f['ka'] is not None and f['ka'] < 3:     # в апартаментах Сигнала «кухня 1–2 м²» — это кухонная зона, не показываем

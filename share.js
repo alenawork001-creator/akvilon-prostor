@@ -312,7 +312,7 @@ const familyOwn = f => f.r >= CONFIG.family.rooms ? CONFIG.familyByProject?.[PRJ
 const byRooms = f => { const l = CONFIG.storyVariants?.[PRJ[f.p]?.name] || []; return l.some(v => v.rooms) ? l.filter(v => f.r >= v.rooms[0] && f.r <= v.rooms[1] && (!v.house || f.h.startsWith(v.house)) && (!v.fin || (f.dec && f.dec !== 'Без отделки'))) : null; };
 const storyVariants = f => byRooms(f) ? byRooms(f) : familyOwn(f) ? [{tab: CONFIG.family.tab, family: true, own: familyOwn(f)}]
   : [...(isFamily(f) ? [{tab: CONFIG.family.tab, family: true}] : []),
-     ...(CONFIG.storyVariants?.[PRJ[f.p]?.name] || []).filter(v => (!v.studio || f.r === 0) && (!v.r || (f.r >= v.r[0] && f.r <= v.r[1])))];
+     ...(CONFIG.storyVariants?.[PRJ[f.p]?.name] || []).filter(v => (!v.studio || f.r === 0) && (!v.r || (f.r >= v.r[0] && f.r <= v.r[1])) && (!v.finOnly || f.finX))];
 // главное преимущество — заголовок над планировкой
 function storyHeadline(f, p, v) {
   if (v) return v.title;
@@ -623,7 +623,7 @@ function countGoal(goal, f) {
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-pdf],[data-story]'); if (!b) return;
   e.preventDefault();
-  const f = BY[b.dataset.pdf || b.dataset.story]; if (!f || b.disabled) return;
+  const f = withFinish(BY[b.dataset.pdf || b.dataset.story]); if (!f || b.disabled) return;   // с чистовой отделкой, если её выбрали
   const label = b.innerHTML; b.disabled = true; b.classList.add('busy');
   b.querySelector('span').textContent = b.dataset.pdf ? 'Готовлю PDF…' : 'Рисую сторис…';
   try { await (b.dataset.pdf ? makePdf(f) : makeStory(f)); countGoal(b.dataset.pdf ? 'pdf' : 'story', f); }

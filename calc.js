@@ -208,6 +208,27 @@ function bankCalc({obj, price, loan}) {
 
 if (typeof module !== 'undefined') module.exports = {AKV, installmentCalc, trancheCalc2, bankCalc, edate, monthsBetween};
 
+/* ================= Чистовая отделка (BESIDE 2.0, SIGNAL for Life) ================= */
+// Базово квартиры в предчистовой; кнопкой в окне квартиры можно выбрать чистовую: +45 000 ₽ × площадь.
+// Выбор действует на цену в окне, калькулятор, PDF и сторис этой квартиры.
+const FIN = new Set();
+const canFinish = f => !f.bk && !!AKV.objects[AKV.objectOf(f)]?.finish;
+const finishCost = f => r2(AKV.finishPerM2 * f.a);
+function withFinish(f) {
+  if (!f || !FIN.has(f.id) || !canFinish(f)) return f;
+  const x = finishCost(f);
+  return {...f, pr: f.pr + x, fp: f.fp + x, dec: 'Чистовая отделка', finX: x};
+}
+const finishChip = f => canFinish(f) ? `<button class="chip finbtn ${f.finX ? 'on' : ''}" data-finish="${f.id}">${f.finX ? '✓ С чистовой отделкой · +' + fmt(f.finX) : 'Выбрать с чистовой отделкой +' + fmt(finishCost(f))}</button>` : '';
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-finish]'); if (!b) return;
+  const id = b.dataset.finish; FIN.has(id) ? FIN.delete(id) : FIN.add(id);
+  const box = document.querySelector('.fm-info'), y = box?.scrollTop, wy = scrollY, fy = document.querySelector('.fm-box')?.scrollTop;
+  openModal(id);
+  const nb = document.querySelector('.fm-info'); if (nb) nb.scrollTop = y;
+  const fb = document.querySelector('.fm-box'); if (fb) fb.scrollTop = fy; scrollTo(0, wy);
+});
+
 /* ================= Окно квартиры: блок «Калькулятор Аквилон» ================= */
 const AK = {id: null};
 const pct = (x, d = 1) => (x * 100).toLocaleString('ru-RU', {maximumFractionDigits: d}) + '%';
@@ -223,19 +244,21 @@ const akDate = S => { const d = S.date ? D(S.date) : new Date(); d.setHours(0, 0
 
 function akvBlock(f) {
   if (f.bk) return '';
+  const fin = !!f.finX; f = BY[f.id] || f;
   const S = akState(f); if (!S.obj) return '';
+  S.finish = fin;
   const O = AKV.objects[S.obj];
   const tabs = [['inst', 'Рассрочка'], ['tr', 'Траншевая ипотека'], ['bank', 'Ипотека банков']];
   return `<div class="card akv" id="akv">
     <div class="akv-head"><h3>Калькулятор Аквилон</h3><span class="fine">${esc(S.obj)} · ${esc(AKV.source)}</span></div>
-    <div class="akv-cash num"><span>100% оплата${O.disc ? ` · скидка ${pct(O.disc)}` : ''}</span><b>${rub(f.pr * (1 - O.disc))}</b></div>
+    <div class="akv-cash num"><span>100% оплата${O.disc ? ` · скидка ${pct(O.disc)}` : ''}${S.finish ? ' · с чистовой отделкой' : ''}</span><b>${rub(f.pr * (1 - O.disc) + (S.finish ? finishCost(f) : 0))}</b></div>
     <div class="akv-tabs">${tabs.map(([k, l]) => `<button data-akv-tab="${k}" class="${S.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="akv-body">${S.tab === 'inst' ? akInst(f, S) : S.tab === 'tr' ? akTr(f, S) : akBank(f, S)}</div>
   </div>`;
 }
 
 function akFinish(f, S, O) {
-  return O.finish ? `<label class="akv-chk"><input type="checkbox" data-akv="finish" ${S.finish ? 'checked' : ''}> Отделка ${fmt(AKV.finishPerM2)}/м² × ${area(f.a)} = ${rub(AKV.finishPerM2 * f.a)}</label>` : '';
+  return O.finish ? `<div class="fine akv-note">${S.finish ? `Расчёт с чистовой отделкой: +${rub(finishCost(f))} (${fmt(AKV.finishPerM2)} × ${area(f.a)}), скидка на отделку не действует.` : 'Расчёт в предчистовой отделке. Чистовую можно выбрать кнопкой выше.'}</div>` : '';
 }
 function akSched(v) {
   return `<details class="akv-sch"><summary>График платежей</summary><div class="akv-tbl"><table class="num"><tr><th>Мес.</th><th>Долг на начало</th><th>Удорожание</th><th>Платёж</th><th>Промежут.</th><th>Долг на конец</th></tr>${v.rows.map(r => `<tr><td>${r.m}</td><td>${rub(r.start)}</td><td>${rub(r.int)}</td><td>${rub(r.pay)}</td><td>${r.mid ? rub(r.mid) : ''}</td><td>${rub(r.end)}</td></tr>`).join('')}</table></div></details>`;
@@ -305,7 +328,7 @@ function akBank(f, S) {
     ${b.rows.map(r => `<tr><td>${esc(r.bank)}</td><td>${r.years} лет</td><td>${pct(r.rate, 2)}</td><td><b>${rub(r.total)}</b></td><td>${r.pv == null ? '<span class="akv-bad">ПВ менее 20,1%</span>' : `${rub(r.pv)} <small>(${pct(r.pvPct)})</small>`}</td><td>${rub(r.pay)}</td></tr>`).join('')}</table></div>`;
 }
 
-function akRedraw() { const el = document.getElementById('akv'), f = BY[AK.id]; if (el && f) el.outerHTML = akvBlock(f); }
+function akRedraw() { const el = document.getElementById('akv'), f = BY[AK.id]; if (el && f) el.outerHTML = akvBlock(withFinish(f)); }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-akv-tab]'); if (!t) return;
   AK.tab = t.dataset.akvTab; akRedraw();
