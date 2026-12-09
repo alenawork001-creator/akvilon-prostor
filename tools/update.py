@@ -314,6 +314,30 @@ def parse(raw):
     return flats, P
 
 
+# Страница квартиры на сайте застройщика: msk.group-akvilon.ru/projects/flats/<id>/.
+# id берём из открытого списка квартир сайта (/api/flats/) и сопоставляем по ЖК + № квартиры + площади + этажу.
+DEV_API = 'https://msk.group-akvilon.ru/api/flats/?city=2&page={}'
+DEV_SLUG = {'4704846': 'akvilon-bisajd-20', '4623414': 'akvilon-signal', '5726240': 'neksus-ot-akvilon',
+            '4362456': 'indi-tauerz-ot-akvilon', '4527975': 'lot-ot-akvilon'}
+
+
+def dev_index():
+    first = json.loads(get(DEV_API.format(1)))
+    pages = first.get('total_pages') or 1
+    with concurrent.futures.ThreadPoolExecutor(6) as pool:
+        rest = list(pool.map(lambda p: json.loads(get(DEV_API.format(p)))['results'], range(2, pages + 1)))
+    idx = collections.defaultdict(list)
+    for r in first['results'] + [x for page in rest for x in page]:
+        idx[(r.get('project_slug'), str(r.get('number') or '').strip())].append(r)
+    return idx
+
+
+def dev_id(idx, f):
+    c = [r for r in idx.get((DEV_SLUG.get(f['p']), str(f.get('no') or '').strip()), [])
+         if abs(float(r.get('area') or 0) - (f.get('a') or 0)) < 0.6 and (not f.get('fl') or r.get('floor') == f['fl'])]
+    return c[0]['id'] if len(c) == 1 else None
+
+
 def fingerprint(rel):
     with Image.open(os.path.join(ROOT, rel)) as im:
         return list(im.convert('L').resize((16, 9)).getdata())
@@ -379,9 +403,17 @@ def main():
     now = dt.datetime.now(MSK)
     now_s = now.isoformat(timespec='seconds')
     cutoff = now - dt.timedelta(days=HOLD_DAYS)
+    try:
+        didx = dev_index()
+    except Exception as e:  # noqa: BLE001
+        print(f'Сайт застройщика не ответил ({e}) — ссылки на квартиры оставляю прежние')
+        didx = None
     out, gone, back = [], 0, 0
     for fid, f in fresh.items():
         prev = old.get(fid)
+        dv = dev_id(didx, f) if didx is not None else None
+        if dv or (prev or {}).get('dev'):
+            f['dev'] = dv or prev['dev']
         if prev and prev.get('bk'):
             back += 1
         f['since'] = (prev or {}).get('since') or now_s
