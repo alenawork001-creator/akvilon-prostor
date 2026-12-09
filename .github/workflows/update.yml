@@ -2,7 +2,7 @@ name: Обновление квартир Аквилон
 
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '*/5 * * * *'   # чаще GitHub не запускает; пересчёт только когда фиды изменились
   workflow_dispatch:
 
 permissions:
@@ -18,17 +18,31 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Изменились ли фиды (ETag / Last-Modified)
+        id: sig
+        run: |
+          sig=$(grep -o "https://ai.allio[^'\"]*" tools/update.py | while read u; do curl -sI "$u" | grep -i '^etag\|^last-modified'; done | tr -d '\r' | sha1sum | cut -c1-40)
+          old=$(cat .feeds-sig 2>/dev/null || true)
+          echo "sig=$sig" >> "$GITHUB_OUTPUT"
+          # раз в час пересчитываем в любом случае — чтобы снимались истёкшие брони
+          if [ "$sig" != "$old" ] || [ "$(date -u +%M)" -lt 5 ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "run=1" >> "$GITHUB_OUTPUT"; echo "Фиды изменились или плановый пересчёт"; else echo "Фиды без изменений"; fi
+      - if: steps.sig.outputs.run == '1'
+        uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install --quiet pillow
+      - if: steps.sig.outputs.run == '1'
+        run: pip install --quiet pillow
       - name: Выгрузить квартиры из фидов Аквилон
-        run: python3 tools/update.py
+        if: steps.sig.outputs.run == '1'
+        run: |
+          python3 tools/update.py
+          echo '${{ steps.sig.outputs.sig }}' > .feeds-sig
       - name: Сохранить изменения
+        if: steps.sig.outputs.run == '1'
         run: |
           git config user.name "akvilon-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A flats.json plans floors photos
+          git add -A flats.json plans floors photos .feeds-sig
           if git diff --cached --quiet; then echo "Изменений нет"; else
             git commit -m "Аквилон: автообновление квартир"
             git pull --rebase --autostash
