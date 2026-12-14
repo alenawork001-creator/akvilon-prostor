@@ -75,7 +75,7 @@ BASE_PREFINE = {'4704846'}
 # евро-3 — 2 м², евро-4 — 3 м²; k = число спален), затем −1% и ещё −1%. Округление на каждом шаге, как в Excel.
 PROMO_M2 = {'4704846': 'Бисайд 2.0'}
 def promo_m2(f, price):
-    k = max(1, int(f.get('r') or 0) - (1 if f.get('eu') else 0))
+    k = max(1, int(f.get('r') or 0) - 1)        # в Бисайде все 2к — евро-2, 3к — евро-3, 4к — евро-4
     m2 = round(price / f['a'])
     return round(round(round(price - m2 * k) * 0.99) * 0.99), k
 HOTEL_TYPES = {'Studio', 'Standard', 'Deluxe', 'Superior', 'Junior Suite'}   # номера апарт-отеля (Сигнал, корпуса 3–4)
@@ -436,6 +436,8 @@ def main():
                     f['mp'] = prev['mp']
                 if prev.get('dp'):
                     f['dp'], f['pk'] = prev['dp'], prev.get('pk')
+        if f['p'] in PROMO_M2 and f.get('r', 0) >= 2:
+            f['eu'] = 1                          # в Бисайде многокомнатные — европланировки (2к = евро-2)
         if f['p'] in PROMO_M2 and 'dp' not in f and f.get('a'):
             f['dp'] = f['pr']                    # цена на сайте застройщика
             f['pr'], f['pk'] = promo_m2(f, f['dp'])
