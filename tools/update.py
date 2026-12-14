@@ -71,6 +71,13 @@ YDECOR = {'без отделки': 'Без отделки', 'предчисто�
           'под ключ': 'Чистовая отделка', 'white box': 'Предчистовая'}
 # ЖК, где все квартиры продаются в предчистовой отделке (в фиде у Бисайда стоит «чистовая»)
 BASE_PREFINE = {'4704846'}
+# Бисайд 2.0: скидка при любой оплате — от цены на сайте минус стоимость k м² (студия/1к/евро-2 — 1 м²,
+# евро-3 — 2 м², евро-4 — 3 м²; k = число спален), затем −1% и ещё −1%. Округление на каждом шаге, как в Excel.
+PROMO_M2 = {'4704846': 'Бисайд 2.0'}
+def promo_m2(f, price):
+    k = max(1, int(f.get('r') or 0) - (1 if f.get('eu') else 0))
+    m2 = round(price / f['a'])
+    return round(round(round(price - m2 * k) * 0.99) * 0.99), k
 HOTEL_TYPES = {'Studio', 'Standard', 'Deluxe', 'Superior', 'Junior Suite'}   # номера апарт-отеля (Сигнал, корпуса 3–4)
 
 
@@ -427,6 +434,11 @@ def main():
                 f['pr'] = prev['pr']
                 if prev.get('mp'):
                     f['mp'] = prev['mp']
+                if prev.get('dp'):
+                    f['dp'], f['pk'] = prev['dp'], prev.get('pk')
+        if f['p'] in PROMO_M2 and 'dp' not in f and f.get('a'):
+            f['dp'] = f['pr']                    # цена на сайте застройщика
+            f['pr'], f['pk'] = promo_m2(f, f['dp'])
         if prev and prev.get('bk'):
             back += 1
         f['since'] = (prev or {}).get('since') or now_s

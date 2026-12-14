@@ -208,7 +208,12 @@ async function makePdf(f) {
   const hasBase = f.mp && f.mp > f.pr;
   const lines = [];
   if (hasBase) lines.push(['Цена без скидки', fmt(f.mp), 'strike']);
-  lines.push([hasBase ? `Цена со скидкой застройщика −${Math.round((1 - f.pr / f.mp) * 100)}%` : 'Цена на сайте застройщика', fmt(f.pr)]);
+  if (f.dp) {
+    lines.push([hasBase ? `Цена на сайте застройщика −${Math.round((1 - f.dp / f.mp) * 100)}%` : 'Цена на сайте застройщика', fmt(f.dp)]);
+    lines.push([`Скидка ${p.name}: −${f.pk} м², −1%, −1%`, '−' + fmt(f.dp - (f.pr - (f.finX || 0))), 'disc']);
+    if (f.finX) lines.push([`Чистовая отделка ${fmt(AKV.finishPerM2)} × ${f.a} м²`, '+' + fmt(f.finX)]);
+    lines.push([f.finX ? 'Цена с чистовой отделкой' : `Цена со скидкой ${p.name}`, fmt(f.pr)]);
+  } else lines.push([hasBase ? `Цена со скидкой застройщика −${Math.round((1 - f.pr / f.mp) * 100)}%` : 'Цена на сайте застройщика', fmt(f.pr)]);
   f.steps.forEach((s, i) => {
     lines.push([`${CONFIG.discountName} ${s.pct}%`, '−' + fmt(s.cut), 'disc']);
   });
