@@ -349,6 +349,10 @@ function handover(f) {
 // второе преимущество — персиковая плашка под ценой (без сумм «выгоды», чтобы не спорить с ценами выше)
 function storyPerk(f, v) {
   if (v?.perk) return v.perk;                         // своя плашка у варианта (УТП ЖК)
+  if (PRJ[f.p]?.name === 'Бисайд 2.0' && f.r >= 1) {   // Бисайд: 1–2к — уютная у метро, 3–4к — семейная
+    if (f.r >= 3) return 'СЕМЕЙНАЯ ПЛАНИРОВКА';
+    return PRJ[f.p].walk && PRJ[f.p].walk <= 15 ? 'УЮТНАЯ КВАРТИРА РЯДОМ С МЕТРО' : 'УЮТНАЯ КВАРТИРА РЯДОМ С ЦЕНТРОМ';
+  }
   const pp = CONFIG.storyPerkByProject?.[PRJ[f.p]?.name]; if (pp && !(v && f.steps.length)) return pp;
   if (v?.rooms) {                                     // Парксайд: главное УТП — парк; не повторяем то, что уже в заголовке
     if (f.dk && f.dk < NOWQ) return 'КЛЮЧИ СРАЗУ';
