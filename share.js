@@ -271,6 +271,7 @@ async function makePdf(f) {
     const s = akvSelected(f), items = [['Срок рассрочки', `${s.len} мес. · до ${s.till}`], [`Первоначальный взнос ${String(s.pvPct).replace('.', ',')}%`, fmt(s.pv)],
       ['Ежемесячный платёж', fmt(s.monthly)], ...s.mids.map(([k, v]) => [k, fmt(v)])];
     if (Math.abs(s.last - s.monthly) > 1) items.push([`Последний платёж (${s.len}-й мес.)`, fmt(s.last)]);
+    if (s.total) items.push(['Итоговая цена квартиры', fmt(s.total)]);
     const cols = 3, cw = (bw2 - 36) / cols, rows2 = Math.ceil(items.length / cols), bh3 = 52 + rows2 * 40 + 8;
     rr(c, M, y, bw2, bh3, 16, SH.accentSoft);
     text(c, 'Рассрочка: ' + s.name, M + 18, y + 26, {size: 14, weight: 900, color: SH.accentInk, max: bw2 - 36});

@@ -27,14 +27,14 @@ function akvCardsData(f) {
     if (pr.mid20) g.push([`до ${dmy(edate(date, AKV.promo.mid))} · промежуточный ${pct(AKV.promo.midShare)}`, rub(pr.mid20)]);
     g.push([`${dmy(edate(date, pr.n))} · остаток`, rub(pr.last)]);
     cards.push({key: 'promo', tag: 'Новогодняя рассрочка', title: `ПВ ${pct(AKV.promo.pv)} · ${pr.n} мес.`, pv: AKV.promo.pv * 100, bar: [`ПВ ${pct(AKV.promo.pv)}`, `рассрочка ${pct(1 - AKV.promo.pv)}`],
-      bigL: 'Ежемесячный платёж', big: pr.monthly, rows: [['Первый взнос (с бронью)', rub(pr.pvSum)], ['Срок', `до ${dmy(edate(date, pr.n))}`]], graph: g});
+      bigL: 'Ежемесячный платёж', big: pr.monthly, rows: [['Первый взнос (с бронью)', rub(pr.pvSum)], ['Срок', `до ${dmy(edate(date, pr.n))}`], ['Итоговая цена квартиры', rub(pr.total)]], graph: g});
   }
   // рассрочка равными платежами на максимальный срок
   const n = calc(.2, 1).equalMax;
   if (n >= 1) {
     const e = calc(.2, n).vars.find(v => v.kind === 'E' && v.ok);
     if (e) cards.push({key: 'equal', tag: 'Рассрочка равными платежами', title: `ПВ 20% · ${n} мес.`, pv: 20, bar: ['ПВ 20%', 'рассрочка 80%'],
-      bigL: 'Ежемесячный платёж', big: e.monthly, rows: [['Первый взнос (с бронью)', rub(b.pr * .2)], ['Срок', `до ${dmy(edate(date, n))}`], ['Удорожание', O.inst.map(r => pct(r)).join(' / ') + ' год.']]});
+      bigL: 'Ежемесячный платёж', big: e.monthly, rows: [['Первый взнос (с бронью)', rub(b.pr * .2)], ['Срок', `до ${dmy(edate(date, n))}`], ['Удорожание', O.inst.map(r => pct(r)).join(' / ') + ' год.'], ['Итоговая цена квартиры', rub(e.total)]]});
   }
   // траншевая ипотека
   if (O.tr) {

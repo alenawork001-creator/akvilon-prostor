@@ -297,7 +297,7 @@ function akInst(f, S) {
     if (sv.mid24) mids.push(['Промежуточный, 24-й мес.', sv.mid24]);
     if (sv.mid20) mids.push(['Промежуточный, 20-й мес.', sv.mid20]);
     SEL[f.id] = {key: sel.key, name: sv.name, len, till: fmtD(edate(date, len)), pv: sv.pvSum ?? x.pvSum,
-      pvPct: sv.kind === 'P' ? AKV.promo.pv * 100 : S.pv, monthly: sv.monthly, last: sv.last, mids, obj: S.obj, finish: S.finish};
+      pvPct: sv.kind === 'P' ? AKV.promo.pv * 100 : S.pv, monthly: sv.monthly, last: sv.last, total: sv.total, mids, obj: S.obj, finish: S.finish};
   }
   const card = v => {
     const len = v.kind === 'P' ? v.rows.length : S.n, picked = SEL[f.id]?.key === varKey(v);
@@ -311,6 +311,7 @@ function akInst(f, S) {
         <div><small>${v.kind === 'E' ? 'Платёж в месяц' : 'Ежемесячно'}</small><b>${rub(v.monthly)}</b></div>
         ${mids}
         <div><small>Последний платёж${v.n ? ` (${v.n}-й мес.)` : ''}</small><b>${rub(v.last)}</b></div>
+        <div class="akv-total"><small>Итоговая цена квартиры в рассрочку</small><b>${rub(v.total)}</b></div>
       </div>${akSched(v)}</div>`;
   };
   return `<div class="akv-in">
@@ -416,3 +417,5 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .akv-tbl th{font-size:11px;color:var(--muted,#5b6b7c);font-weight:700}
 .akv-bad{color:#c62828;font-weight:700}
 </style>`);
+
+document.head.insertAdjacentHTML('beforeend', '<style>.akv-total{grid-column:1/-1;background:var(--accent-soft);border-radius:12px;padding:8px 12px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}.akv-total small{color:#c2620a!important;font-weight:700}.akv-total b{font-size:18px}</style>');
