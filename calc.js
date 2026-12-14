@@ -243,23 +243,29 @@ const todayIso = () => isoDay(new Date());
 function akState(f) {
   if (AK.id === f.id) return AK;
   const obj = AKV.objectOf(f);
-  Object.assign(AK, {id: f.id, obj, tab: 'inst', pv: 20, n: null, date: todayIso(), finish: false, trPv: .201, years: 30, second: 0, loan: null, open: null});
+  Object.assign(AK, {id: f.id, obj, tab: 'tr', pv: 20, n: null, date: todayIso(), finish: false, trPv: .201, years: 30, second: 0, loan: null, open: null});
   return AK;
 }
 const akDate = S => { const d = S.date ? D(S.date) : new Date(); d.setHours(0, 0, 0, 0); return d; };
 
-function akvBlock(f) {
+// part 'inst' — рассрочка (под планировкой), иначе — 100% оплата и ипотека (справа)
+function akvBlock(f, part) {
   if (f.bk) return '';
   const fin = !!f.finX; f = BY[f.id] || f;
   const S = akState(f); if (!S.obj) return '';
   S.finish = fin;
   const O = AKV.objects[S.obj];
-  const tabs = [['inst', 'Рассрочка'], ['tr', 'Траншевая ипотека'], ['bank', 'Ипотека банков']];
+  if (part === 'inst') return `<div class="card akv akv-inst" id="akvi">
+    <div class="akv-head"><h3>Рассрочка Аквилон</h3><span class="fine">${esc(S.obj)} · ${esc(AKV.source)}</span></div>
+    <div class="akv-body">${akInst(f, S)}</div>
+  </div>`;
+  if (S.tab === 'inst') S.tab = 'tr';
+  const tabs = [['tr', 'Траншевая ипотека'], ['bank', 'Ипотека банков']];
   return `<div class="card akv" id="akv">
     <div class="akv-head"><h3>Калькулятор Аквилон</h3><span class="fine">${esc(S.obj)} · ${esc(AKV.source)}</span></div>
     <div class="akv-cash num"><span>100% оплата${O.disc ? ` · скидка ${pct(O.disc)}` : ''}${S.finish ? ' · с чистовой отделкой' : ''}</span><b>${rub(f.pr * (1 - O.disc) + (S.finish ? finishCost(f) : 0))}</b></div>
     <div class="akv-tabs">${tabs.map(([k, l]) => `<button data-akv-tab="${k}" class="${S.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-    <div class="akv-body">${S.tab === 'inst' ? akInst(f, S) : S.tab === 'tr' ? akTr(f, S) : akBank(f, S)}</div>
+    <div class="akv-body">${S.tab === 'tr' ? akTr(f, S) : akBank(f, S)}</div>
   </div>`;
 }
 
@@ -347,7 +353,12 @@ function akBank(f, S) {
     ${b.rows.map(r => `<tr><td>${esc(r.bank)}</td><td>${r.years} лет</td><td>${pct(r.rate, 2)}</td><td><b>${rub(r.total)}</b></td><td>${r.pv == null ? '<span class="akv-bad">ПВ менее 20,1%</span>' : `${rub(r.pv)} <small>(${pct(r.pvPct)})</small>`}</td><td>${rub(r.pay)}</td></tr>`).join('')}</table></div>`;
 }
 
-function akRedraw() { const el = document.getElementById('akv'), f = BY[AK.id]; if (el && f) el.outerHTML = akvBlock(withFinish(f)); }
+function akRedraw() {
+  const f = BY[AK.id]; if (!f) return;
+  const a = document.getElementById('akv'), i = document.getElementById('akvi');
+  if (a) a.outerHTML = akvBlock(withFinish(f));
+  if (i) i.outerHTML = akvBlock(withFinish(f), 'inst');
+}
 document.addEventListener('click', e => {
   const pk = e.target.closest('[data-akv-pick]');
   if (pk && !e.target.closest('details, summary, a, button:not(.akv-pickb)')) {

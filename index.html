@@ -197,7 +197,10 @@ html.noscroll{overflow:hidden}
 /* квартира — отдельной страницей в своей вкладке (не всплывающим окном) */
 #fm{background:var(--bg);animation:none;overflow-y:auto;align-items:flex-start}
 #fm .fm-box{box-shadow:none;width:min(1440px,100%);height:auto;min-height:calc(100vh - 48px);margin:0 auto}
-#fm .fm-plan{position:sticky;top:0;height:calc(100vh - 80px)}
+#fm .fm-box{grid-template-rows:auto 1fr}
+#fm .fm-plan{position:static;height:min(calc(100vh - 80px),820px);grid-column:1;grid-row:1}
+#fm .fm-info{grid-column:2;grid-row:1 / span 2}
+#fm .akv-inst{grid-column:1;grid-row:2;align-self:start}   /* рассрочка — под планировкой */
 #fm .fm-info{overflow:visible}
 .fm-back{display:inline-flex;align-items:center;gap:6px;background:var(--blue-soft);color:var(--blue);border:0;border-radius:12px;padding:8px 14px;font:inherit;font-weight:800;font-size:14px;cursor:pointer;text-decoration:none;align-self:flex-start}
 .fm-plan{background:var(--card);border-radius:26px;padding:18px;display:flex;flex-direction:column;gap:12px;min-height:0}
@@ -293,6 +296,8 @@ html.noscroll{overflow:hidden}
   .fm-box{grid-template-columns:1fr;grid-template-rows:auto auto;border-radius:0;height:100%;overflow-y:auto;align-content:start;padding:10px}
   .fm-plan{height:min(64vh,540px)}
   #fm .fm-plan{position:static;height:min(64vh,540px)}
+  #fm .fm-plan,#fm .fm-info,#fm .akv-inst{grid-column:1;grid-row:auto}
+  #fm .fm-plan{order:1}#fm .fm-info{order:2}#fm .akv-inst{order:3}
   #fm .fm-box{min-height:100%;height:auto;overflow:visible}
   .fm-plan,.fm-info{min-height:auto}
   .fm-info{overflow:visible}
@@ -437,7 +442,7 @@ html.noscroll{overflow:hidden}
 <div class="toast" id="toast" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
-<script src="calc.js?v=8"></script>
+<script src="calc.js?v=9"></script>
 <script src="share.js?v=53" defer></script>
 <script>
 /* ===== Настройки агентства. Заполните, когда Аквилон пришлёт условия — блоки появятся сами ===== */
@@ -1082,6 +1087,7 @@ function flatModal(f) {
       <div class="fm-img">${f.img ? `<a href="${esc(f.img)}" class="zoom"><img src="${esc(f.img)}" alt="Планировка квартиры"></a>` : '<span class="fine">Планировка по запросу</span>'}</div>
       ${f.img ? `<a href="${esc(f.img)}" class="zoom fm-full"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Открыть планировку крупнее</a>` : ''}
     </div>
+    ${akvBlock(f, 'inst')}
     <div class="fm-info">
       <div class="eyebrow">${esc(p.name)} · ${esc(f.h)}${f.s ? ', секция ' + esc(f.s) : ''}</div>
       <h2>${rooms(f)}, ${area(f.a)}</h2>
