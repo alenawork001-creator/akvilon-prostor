@@ -925,8 +925,6 @@ function viewHome() {
     <div class="card hero-main">
       <div class="eyebrow">Группа Аквилон · Москва</div>
       <h1>Квартиры Аквилон в продаже — с бронями в реальном времени</h1>
-      <h3 style="margin:6px 0 0">Фокус внимания</h3>
-      ${focusBlock()}
       <div class="hero-note"><b>Как читать статус.</b> «Бронь» — квартира пропала из продажи у застройщика (забронирована или продана). Она висит под бронью ${CONFIG.bookingDays || 10} дней: если вернётся в продажу — плашка снимется сама.</div>
     </div>
     <div class="tiles">
@@ -940,6 +938,8 @@ function viewHome() {
   </section>
   <div class="sechead"><h2>Проекты на карте</h2><span class="fine">Нажмите на ЖК, чтобы открыть квартиры</span></div>
   <div class="mapbox"><div id="map"></div></div>
+  <div class="sechead"><h2>Фокус внимания</h2><a class="fine" href="#terms">Все условия ›</a></div>
+  <div class="card">${focusBlock()}</div>
   <div class="sechead"><h2>Жилые комплексы</h2></div>
   <div class="pgrid">${ps.map(pcard).join('')}</div>
   <p class="foot">Обновлено ${hhmm(DATA.updated)}</p>`;
