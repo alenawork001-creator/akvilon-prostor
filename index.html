@@ -93,6 +93,14 @@ a.tile:hover{filter:brightness(.97)}
 .mk small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
 .mk:hover{background:var(--blue);color:#fff}.mk:hover small{color:#dbe9f7}.mk:hover::after{background:var(--blue)}
 .leaflet-div-icon{background:none;border:0}
+/* без светлых полос на стыках плиток карты (дробный масштаб экрана) */
+.leaflet-container img.leaflet-tile{max-width:none!important;width:256.6px!important;height:256.6px!important;outline:1px solid transparent;mix-blend-mode:normal}
+.leaflet-container{background:#f2efe9}
+a.mk,a.mk:visited{text-decoration:none;color:var(--ink)}
+a.mk:hover{color:#fff}
+.leaflet-tile-pane{filter:saturate(.45) brightness(1.05) contrast(.95)}   /* спокойная подложка, акцент на подписях ЖК */
+.mk.down{transform:translate(-50%,0);margin-top:8px}
+.mk.down::after{bottom:auto;top:-5px}
 
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
 .pcard{background:var(--card);border-radius:26px;overflow:hidden;display:flex;flex-direction:column;text-decoration:none}
@@ -912,6 +920,17 @@ function drawMap() {
     L.marker([p.lat, p.lng], {icon: L.divIcon({className: '', html: `<a class="mk" href="#p-${p.id}">${esc(p.name)}<small>${p.n} кв. · от ${p.min ? mln(p.min) : '—'} млн</small></a>`, iconSize: [0, 0]})}).addTo(map);
   });
   if (pts.length) map.fitBounds(pts, {padding: [60, 60]});
+  // подписи близких ЖК не наезжают друг на друга: мешающую переносим под точку
+  const untangle = () => {
+    const els = [...el.querySelectorAll('.mk')]; els.forEach(m => m.classList.remove('down'));
+    const boxes = [];
+    els.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).forEach(m => {
+      const r = m.getBoundingClientRect();
+      if (boxes.some(b => r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top)) m.classList.add('down');
+      boxes.push(m.getBoundingClientRect());
+    });
+  };
+  map.on('zoomend moveend', untangle); setTimeout(untangle, 50);
 }
 
 /* ===== Подборки по всем ЖК (плитки на главной) ===== */
