@@ -58,6 +58,8 @@ function contain(c, im, x, y, w, h) {
 // планировки из каталога агентства уже без компаса и номеров, а заливка у них бледная — только обрезаем поля
 // у Аквилона планировки уже без компаса и табличек: «очистка» стирала бы комнаты и мебель — только обрезаем поля
 const cleanPlan = (f, im) => trimWhite(im);
+// карточки «Расчёты по квартире», отмеченные «В PDF»
+const rcPicked = f => typeof akvCardsData === 'function' ? akvCardsData(f).filter(k => rcOn(f.id, k.key)) : [];
 function planOnly(im) {
   if (!im) return null;
   try {
@@ -279,6 +281,17 @@ async function makePdf(f) {
     });
     y += bh3;
     text(c, `Расчёт по калькулятору Аквилон${s.finish ? ', с чистовой отделкой' : ''}. Условия действуют на дату расчёта.`, M, y + 14, {size: 8.5, color: SH.muted, max: bw2});
+  } else if (rcPicked(f).length) {
+    const cs = rcPicked(f).slice(0, 4), cw = (bw2 - (cs.length - 1) * 10) / cs.length;
+    text(c, 'Расчёты по квартире', M, y + 10, {size: 13, weight: 900});
+    text(c, cs.length < rcPicked(f).length || rcPicked(f).length > 0 ? 'подробно — на следующей странице' : '', W - M, y + 10, {size: 9, color: SH.muted, align: 'right'});
+    cs.forEach((k, i) => {
+      const xx = M + i * (cw + 10);
+      rr(c, xx, y + 20, cw, 70, 14, SH.surface);
+      text(c, k.tag, xx + 12, y + 38, {size: 9, weight: 700, color: SH.blue, max: cw - 24});
+      text(c, k.bigL, xx + 12, y + 56, {size: 8.5, color: SH.muted, max: cw - 24});
+      text(c, fmt(k.big), xx + 12, y + 78, {size: 16, weight: 900, max: cw - 24});
+    });
   } else {
     rr(c, M, y, bw2, 64, 16, SH.accentSoft);
     text(c, 'Рассрочка', M + 18, y + 26, {size: 14, weight: 900, color: SH.accentInk});
@@ -293,6 +306,49 @@ async function makePdf(f) {
   const doc = new window.jspdf.jsPDF({unit: 'pt', format: 'a4', compress: true});
   doc.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, W, H);
   doc.link(M, 92, W - 2 * M, 40, {url: flatUrl(f)});
+
+  // страница «Расчёты по квартире»: выбранные карточки, как на сайте
+  const pagesX = [];
+  const picked = rcPicked(f);
+  if (picked.length) {
+    const cv3 = document.createElement('canvas'); cv3.width = W * S; cv3.height = H * S;
+    const c3 = cv3.getContext('2d'); c3.scale(S, S); c3.fillStyle = SH.white; c3.fillRect(0, 0, W, H);
+    if (logo) contain(c3, logo, M, 22, 150, 40);
+    text(c3, `${p.name} · ${rooms(f)}, ${area(f.a)}`, W - M, 38, {size: 11, weight: 700, color: SH.blue, align: 'right', max: W - 2 * M - 170});
+    text(c3, `Цена ${fmt(f.fp)}${f.finX ? ' · с чистовой отделкой' : ''}`, W - M, 54, {size: 10, color: SH.muted, align: 'right'});
+    c3.fillStyle = SH.line; c3.fillRect(M, 72, W - 2 * M, 1);
+    text(c3, 'Расчёты по квартире', M, 104, {size: 22, weight: 900});
+    const gap = 12, cw = (W - 2 * M - gap) / 2, colY = [122, 122];
+    picked.forEach(k => {
+      const ch = 150 + k.rows.length * 17 + (k.graph ? 22 + k.graph.length * 16 : 0);
+      const col = colY[0] <= colY[1] ? 0 : 1, x = M + col * (cw + gap), y0 = colY[col];
+      rr(c3, x, y0, cw, ch, 16, SH.surface);
+      text(c3, k.tag, x + 14, y0 + 22, {size: 9.5, weight: 700, color: SH.blue, max: cw - 28});
+      text(c3, k.title, x + 14, y0 + 42, {size: 14, weight: 900, max: cw - 28});
+      // полоса ПВ / остаток
+      const bw = cw - 28, pw = Math.max(bw * .14, Math.min(bw, bw * k.pv / 100));
+      rr(c3, x + 14, y0 + 52, bw, 18, 8, SH.accent);
+      rr(c3, x + 14, y0 + 52, pw, 18, 8, SH.blue);
+      text(c3, k.bar[0], x + 14 + pw / 2, y0 + 65, {size: 8.5, weight: 700, color: SH.white, align: 'center', max: pw - 6});
+      if (pw < bw - 20) text(c3, k.bar[1], x + 14 + pw + (bw - pw) / 2, y0 + 65, {size: 8.5, weight: 700, color: SH.white, align: 'center', max: bw - pw - 6});
+      rr(c3, x + 14, y0 + 80, bw, 50, 12, SH.white);
+      text(c3, k.bigL, x + 26, y0 + 97, {size: 9, color: SH.muted, max: bw - 24});
+      text(c3, fmt(k.big), x + 26, y0 + 121, {size: 20, weight: 900, max: bw - 24});
+      let yy = y0 + 150;
+      k.rows.forEach(([a, b]) => { text(c3, a, x + 14, yy, {size: 9.5, color: SH.muted, max: bw * .55}); text(c3, b, x + cw - 14, yy, {size: 9.5, weight: 700, align: 'right', max: bw * .45}); yy += 17; });
+      if (k.graph) {
+        c3.fillStyle = SH.line; c3.fillRect(x + 14, yy - 8, bw, 1);
+        text(c3, 'ГРАФИК ПЛАТЕЖЕЙ', x + 14, yy + 6, {size: 8.5, weight: 900, color: SH.accentInk}); yy += 20;
+        k.graph.forEach(([a, b]) => { text(c3, a, x + 14, yy, {size: 9, color: SH.muted, max: bw * .62}); text(c3, b, x + cw - 14, yy, {size: 9.5, weight: 700, align: 'right'}); yy += 16; });
+      }
+      colY[col] += ch + gap;
+    });
+    wrap(c3, `Расчёты по калькулятору застройщика (${AKV.source.replace('Калькулятор Аквилон ', '')}) на ${new Date().toLocaleDateString('ru-RU')}. Условия могут измениться — сверяйте у менеджера перед сделкой.`, M, Math.max(...colY) + 10, W - 2 * M, 12, {size: 8.5, color: SH.muted});
+    text(c3, `ID квартиры ${f.id} · ${flatUrl(f)}`, M, H - 30, {size: 8, color: SH.muted, max: W - 2 * M});
+    doc.addPage('a4', 'p');
+    const u3 = cv3.toDataURL('image/jpeg', 0.9);
+    doc.addImage(u3, 'JPEG', 0, 0, W, H); pagesX.push(u3);
+  }
 
   // страница 2: поэтажный план и расположение в доме (если есть в фиде)
   const extra = (await Promise.all([[f.flp, 'Поэтажный план'], [f.sch, 'Расположение в доме']].filter(x => x[0])
@@ -317,7 +373,7 @@ async function makePdf(f) {
     doc.addImage(doc.__p2, 'JPEG', 0, 0, W, H);
   }
   doc.setProperties({title: `${p.name} — ${rooms(f)}, ${area(f.a)}`, author: 'Простор Недвижимость'});
-  const pages = [cv.toDataURL('image/jpeg', 0.8)];
+  const pages = [cv.toDataURL('image/jpeg', 0.8), ...pagesX];
   if (extra.length) pages.push(doc.__p2);
   filePreview({kind: 'pdf', blob: doc.output('blob'), name: fileBase(f) + '.pdf', pages});
 }

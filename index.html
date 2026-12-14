@@ -69,6 +69,49 @@ h3{margin:0;font-size:18px}
 .hero-main p{margin:0;color:var(--muted)}
 .hero-note{margin-top:auto;background:var(--surface);border-radius:18px;padding:12px 16px;font-size:14px;color:var(--muted)}
 .hero-note b{color:var(--ink)}
+/* фокус внимания */
+.focus{display:flex;flex-direction:column;gap:6px}
+.focus .fr{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center;background:var(--surface);border-radius:14px;padding:9px 14px;font-size:14px;line-height:1.35}
+.focus .fr>span{font-size:12px;font-weight:700;color:var(--blue)}
+.focus .fr.hot{background:var(--blue);color:#fff}.focus .fr.hot>span{color:#d6e8fa}
+.focus .fr.peach{background:var(--accent-soft);box-shadow:inset 0 0 0 1px #f6c89c}.focus .fr.peach>span{color:#c2620a}
+@media (max-width:600px){.focus .fr{grid-template-columns:1fr;gap:2px}}
+/* расчёты по квартире */
+.rc{display:flex;flex-direction:column;gap:12px}
+.rc-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.rc-pdf{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rc-pdf button,.tjks button{border:0;border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;font-weight:700;background:var(--surface);color:var(--muted);cursor:pointer}
+.rc-pdf button.on{background:var(--accent);color:#fff}
+.tjks button.on{background:var(--accent);color:#fff}
+.rc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.rc-card,.tcard{background:var(--surface);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:9px;min-width:0;transition:opacity .15s}
+.rc-card.off{opacity:.45}
+.rc-tag{font-size:12px;font-weight:700;color:var(--blue)}
+.rc-title,.tcard h4{font-family:var(--display);font-size:18px;line-height:1.2;margin:0}
+.rc-bar{display:flex;border-radius:9px;overflow:hidden;font-size:11.5px;font-weight:700;color:#fff;background:var(--accent);height:24px}
+.rc-bar i{font-style:normal;background:var(--blue);display:flex;align-items:center;justify-content:center;white-space:nowrap;padding:0 6px}
+.rc-bar b{flex:1;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+.rc-big{background:#fff;border-radius:14px;padding:10px 12px}
+.rc-big small{display:block;font-size:12px;color:var(--muted)}
+.rc-big b{font-family:var(--display);font-size:26px;line-height:1.15}
+.rc-rows>div,.rc-g>div{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:2px 0}
+.rc-rows span,.rc-g span{color:var(--muted)}.rc-rows b,.rc-g b{text-align:right;white-space:nowrap}
+.rc-g{border-top:1px solid var(--line);padding-top:6px}
+.rc-gt{font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#c2620a;margin-bottom:2px}
+/* условия реализации */
+.terms-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;margin-bottom:14px}
+.ttiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ttiles .tile b{font-family:var(--display);font-size:18px}.ttiles .tile span{font-size:12.5px}
+.tjks{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.tjks button{background:var(--card);color:var(--ink)}
+.tsec{margin-bottom:14px;display:flex;flex-direction:column;gap:14px}
+.tsec-h{display:flex;align-items:center;gap:12px}
+.tsec-h i{font-style:normal;background:var(--blue);color:#fff;border-radius:10px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-weight:900;flex:none}
+.tsec-h h2{margin:0}
+.tbadge{margin-left:auto;background:var(--accent);color:#fff;border-radius:12px;padding:6px 12px;font-weight:900;white-space:nowrap}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+@media (max-width:860px){.terms-hero{grid-template-columns:1fr}.ttiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sbadge{border-radius:999px;padding:3px 10px;font-size:12px;font-weight:900;background:var(--accent);color:#fff;line-height:18px;white-space:nowrap;text-transform:uppercase}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start}
 .tile{border-radius:22px;padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:96px;min-width:0;text-decoration:none;color:var(--ink);position:relative;transition:filter .15s,transform .15s}
 .tile b{font-family:var(--display);font-weight:700;font-size:clamp(22px,2.4vw,30px);line-height:1;white-space:nowrap}
@@ -443,7 +486,8 @@ html.noscroll{overflow:hidden}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="calc.js?v=11"></script>
-<script src="share.js?v=53" defer></script>
+<script src="rc.js?v=2"></script>
+<script src="share.js?v=54" defer></script>
 <script>
 /* ===== Настройки агентства. Заполните, когда Аквилон пришлёт условия — блоки появятся сами ===== */
 const CONFIG = {
@@ -863,7 +907,7 @@ function nav(route) {
   const ps = Object.values(PRJ).sort((a, b) => b.n - a.n);
   // красным горит ЖК, в котором мы сейчас: его страница или страница его квартиры
   const cur = route.startsWith('p-') ? route.slice(2) : route.startsWith('kv-') ? BY[route.slice(3)]?.p : null;
-  $('#nav').innerHTML = `<a href="#home" class="dev ${route === 'home' ? 'on' : ''}">Аквилон Москва</a><hr><div class="cap">Квартиры по ЖК</div>` +
+  $('#nav').innerHTML = `<a href="#home" class="dev ${route === 'home' ? 'on' : ''}">Аквилон Москва</a><a href="#terms" class="dev ${route === 'terms' ? 'on' : ''}">Условия реализации</a><hr><div class="cap">Квартиры по ЖК</div>` +
     ps.map(p => `<a class="sub ${p.id === cur ? 'agn' : ''}" href="#p-${p.id}">${esc(p.name)}<i>${p.n}</i></a>`).join('');
 }
 
@@ -881,6 +925,8 @@ function viewHome() {
     <div class="card hero-main">
       <div class="eyebrow">Группа Аквилон · Москва</div>
       <h1>Квартиры Аквилон в продаже — с бронями в реальном времени</h1>
+      <h3 style="margin:6px 0 0">Фокус внимания</h3>
+      ${focusBlock()}
       <div class="hero-note"><b>Как читать статус.</b> «Бронь» — квартира пропала из продажи у застройщика (забронирована или продана). Она висит под бронью ${CONFIG.bookingDays || 10} дней: если вернётся в продажу — плашка снимется сама.</div>
     </div>
     <div class="tiles">
@@ -1008,7 +1054,7 @@ const matchExRooms = (f, F) => matchHouse(f, F.house) && (!F.jk || f.p === F.jk)
 function applyFilters(p, F) {
   let L = p.flats.filter(f => (!F.rooms.size || F.rooms.has(roomKey(f))) && matchExRooms(f, F));
   const S = {pr: (a, b) => a.fp - b.fp, prd: (a, b) => b.fp - a.fp, m2: (a, b) => a.fp / a.a - b.fp / b.a, a: (a, b) => a.a - b.a, fl: (a, b) => b.fl - a.fl, d: (a, b) => a.dk - b.dk || a.fp - b.fp,
-             new: (a, b) => (b.since || '').localeCompare(a.since || ''), bk: (a, b) => (b.bk || '').localeCompare(a.bk || '')};
+             new: (a, b) => (b.since || '').localeCompare(a.since || ''), save: (a, b) => ((b.mp || b.fp) - b.fp) - ((a.mp || a.fp) - a.fp), bk: (a, b) => (b.bk || '').localeCompare(a.bk || '')};
   L.sort((a, b) => (!!a.bk - !!b.bk) || S[F.sort](a, b));
   return L;
 }
@@ -1041,7 +1087,7 @@ function filtersHtml(p, F) {
 
 function flatList(p, F) {
   const L = applyFilters(p, F);
-  const sorts = [...(p.nbk && !p.n ? [['bk','Сначала свежие брони']] : []), ['pr','Сначала дешевле'],['prd','Сначала дороже'],['m2','Цена за м²'],['a','По площади'],['fl','Выше этаж'],['d','Срок сдачи'],['new','Новые в продаже']];
+  const sorts = [...(p.nbk && !p.n ? [['bk','Сначала свежие брони']] : []), ['pr','Сначала дешевле'],['prd','Сначала дороже'],['save','Выгода больше'],['m2','Цена за м²'],['a','По площади'],['fl','Выше этаж'],['d','Срок сдачи'],['new','Новые в продаже']];
   return `<div class="fres" style="margin:4px 4px 12px"><b>${L.length} ${plural(L.length,'квартира','квартиры','квартир')}</b>
     <select class="fin" data-f="sort" aria-label="Сортировка">${sorts.map(([k, l]) => `<option value="${k}" ${F.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
   ${L.length ? `<div class="fgrid">${L.slice(0, F.lim).map(f => fcard(f, p.multi)).join('')}</div>` : '<div class="card empty">Нет квартир под эти фильтры</div>'}
@@ -1052,14 +1098,14 @@ function fcard(f, multi) {
   const st = recent.get(f.id);
   const b = f.bk ? '<span class="badge bk">Бронь</span>' : st === 'back' ? '<span class="badge new">Снова в продаже</span>' : st === 'new' ? '<span class="badge new">Новая</span>' : '';
   return `<a class="fc ${f.bk ? 'isbk' : ''} ${st === 'bk' || st === 'back' ? 'flash' : ''}" href="#kv-${f.id}" target="_blank" rel="noopener" data-id="${f.id}">
-    <div class="tags">${b}${f.steps.length && !f.bk ? `<span class="dbadge">${esc(CONFIG.discountName)} <b>${discLabel(f)}</b></span>` : ''}</div>
+    <div class="tags">${b}${f.mp > f.fp && !f.bk ? `<span class="sbadge">скидка −${Math.round((1 - f.fp / f.mp) * 100)}%</span>` : ''}${f.steps.length && !f.bk ? `<span class="dbadge">${esc(CONFIG.discountName)} <b>${discLabel(f)}</b></span>` : ''}</div>
     <div class="plan">${f.img ? `<img src="${esc(f.img)}" alt="Планировка" loading="lazy" onload="natural(this)">` : '<span class="fine">Планировка по запросу</span>'}</div>
     ${multi ? `<div class="jk">${esc(PRJ[f.p]?.name || '')}</div>` : ''}<div class="t">${rooms(f)}, ${area(f.a)}</div>
     <div class="m">${esc(f.h)}${f.s ? ', секц. ' + esc(f.s) : ''} · этаж ${f.fl}${f.ff ? ' из ' + f.ff : ''}</div>
     <div class="m">${esc(f.dec)} · ${f.dk && f.dk < NOWQ ? 'дом сдан' : 'сдача ' + esc(f.d)}</div>
     ${trancheCard(f)}
     <div class="prbox">
-    ${f.steps.length ? `<div class="old num"><s>${fmt(f.pr)}</s><span class="save">выгода ${fmt(f.pr - f.fp)}</span></div>` : ''}
+    ${(f.mp > f.fp || f.steps.length) ? `<div class="old num"><s>${fmt(f.mp > f.fp ? f.mp : f.pr)}</s><span class="save">выгода ${fmt((f.mp > f.fp ? f.mp : f.pr) - f.fp)}${f.mp > f.fp ? ' от базовой' : ''}</span></div>` : ''}
     <div class="pr num">${fmt(f.fp)}<small>${fmt(f.fp / f.a)}/м²</small></div>
     ${agentPrice(f) ? `<div class="pm num">агент: ${fmt(agentPrice(f))}</div>` : ''}
     </div>
@@ -1123,6 +1169,7 @@ function flatModal(f) {
         ${f.dev ? `<a class="a-dev" href="https://msk.group-akvilon.ru/projects/flats/${f.dev}/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg><span>Квартира на сайте застройщика</span></a>` : ''}
       </div>
       ${ap ? `<div class="fm-agent num"><span>Цена со скидкой агента ${CONFIG.commission}%<small>−${fmt(f.fp - ap)}</small></span><b>${fmt(ap)}</b></div>` : ''}
+      ${akvCards(f)}
       ${akvBlock(f)}
       ${installmentBlock(f)}
       ${trancheBlock(f)}
@@ -1200,7 +1247,7 @@ function render(isUpdate) {
   openedInApp = false;
   if (modalFlat) { closeModal(); if (bgKey === r && !isUpdate) return; }
   const y = isUpdate ? scrollY : 0;
-  app.innerHTML = r === 'home' ? viewHome() : getP(r) ? viewProject(getP(r)) : notFound();
+  app.innerHTML = r === 'home' ? viewHome() : r === 'terms' ? viewTerms() : getP(r) ? viewProject(getP(r)) : notFound();
   bgKey = r;
   if (r === 'home') drawMap(); else if (map) { map.remove(); map = null; }
   scrollTo(0, y);
