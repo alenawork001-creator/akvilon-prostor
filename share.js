@@ -232,7 +232,7 @@ async function makePdf(f) {
   text(c, f.steps.length ? 'Итоговая цена ' + CONFIG.discountWith : 'Цена квартиры', tx + 16, y + 4, {size: 10, color: '#d6e8fa'});
   text(c, fmt(f.fp), tx + 16, y + 34, {size: 24, weight: 900, color: SH.white, max: tw - 32});
   text(c, fmt(f.fp / f.a) + ' за м²', tx + 16, y + 52, {size: 10, color: '#d6e8fa'});
-  if (hasBase && f.mp > f.fp) text(c, `выгода ${fmt(f.mp - f.fp)} (−${Math.round((1 - f.fp / f.mp) * 100)}%)`, tx + 16, y + 67, {size: 10, weight: 700, color: SH.white, max: tw - 32});
+  if (hasBase && f.mp > f.fp) text(c, `выгода ${fmt(f.mp - f.fp)} от базовой цены`, tx + 16, y + 67, {size: 10, weight: 700, color: SH.white, max: tw - 32});
   y += Math.max(lines.length * 19, th - 16) + 14;
   if (cashNote(f)) { text(c, cashNote(f), M, y, {size: 9.5, weight: 700, color: SH.accentInk, max: W - 2 * M}); y += 14; }
 

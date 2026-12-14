@@ -487,7 +487,7 @@ html.noscroll{overflow:hidden}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="calc.js?v=12"></script>
 <script src="rc.js?v=3"></script>
-<script src="share.js?v=55" defer></script>
+<script src="share.js?v=56" defer></script>
 <script>
 /* ===== Настройки агентства. Заполните, когда Аквилон пришлёт условия — блоки появятся сами ===== */
 const CONFIG = {
@@ -1098,7 +1098,7 @@ function fcard(f, multi) {
   const st = recent.get(f.id);
   const b = f.bk ? '<span class="badge bk">Бронь</span>' : st === 'back' ? '<span class="badge new">Снова в продаже</span>' : st === 'new' ? '<span class="badge new">Новая</span>' : '';
   return `<a class="fc ${f.bk ? 'isbk' : ''} ${st === 'bk' || st === 'back' ? 'flash' : ''}" href="#kv-${f.id}" target="_blank" rel="noopener" data-id="${f.id}">
-    <div class="tags">${b}${f.mp > f.fp && !f.bk ? `<span class="sbadge">скидка −${Math.round((1 - f.fp / f.mp) * 100)}%</span>` : ''}${f.steps.length && !f.bk ? `<span class="dbadge">${esc(CONFIG.discountName)} <b>${discLabel(f)}</b></span>` : ''}</div>
+    <div class="tags">${b}${f.mp > f.fp && !f.bk ? `<span class="sbadge">скидка −${Math.round((1 - (f.dp || f.pr) / f.mp) * 100)}%</span>` : ''}${f.steps.length && !f.bk ? `<span class="dbadge">${esc(CONFIG.discountName)} <b>${discLabel(f)}</b></span>` : ''}</div>
     <div class="plan">${f.img ? `<img src="${esc(f.img)}" alt="Планировка" loading="lazy" onload="natural(this)">` : '<span class="fine">Планировка по запросу</span>'}</div>
     ${multi ? `<div class="jk">${esc(PRJ[f.p]?.name || '')}</div>` : ''}<div class="t">${rooms(f)}, ${area(f.a)}</div>
     <div class="m">${esc(f.h)}${f.s ? ', секц. ' + esc(f.s) : ''} · этаж ${f.fl}${f.ff ? ' из ' + f.ff : ''}</div>
@@ -1160,7 +1160,7 @@ function flatModal(f) {
       <div class="fm-total num">
         <small>${f.steps.length ? 'Итоговая цена ' + esc(CONFIG.discountWith) : 'Цена квартиры'}</small>
         <div class="m2"><b>${fmt(f.fp)}</b><em>${fmt(f.fp / f.a)} за м²</em></div>
-        ${hasBase && f.mp > f.fp ? `<span>выгода ${fmt(f.mp - f.fp)} (−${Math.round((1 - f.fp / f.mp) * 100)}%) от базовой цены</span>` : ''}
+        ${hasBase && f.mp > f.fp ? `<span>выгода ${fmt(f.mp - f.fp)} от базовой цены</span>` : ''}
         ${cashNote(f) ? `<span class="cond">${cashNote(f)}</span>` : ''}
       </div>
       <div class="fm-actions">
