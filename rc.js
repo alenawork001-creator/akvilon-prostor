@@ -88,7 +88,7 @@ function focusRows() {
   rows.push(['Все ЖК', `<b>Ипотека от ${pctS(minR)}</b> — ${[...new Set(AKV.banks.map(b => b.bank))].join(', ')}; ПВ от ${pct(AKV.minPv)}. Траншевая ипотека — платёж от 1 600 ₽ до 3-го транша`, 'hot']);
   const promo = Object.keys(AKV.objects).filter(o => monthsBetween(d, D(AKV.objects[o].until)) >= AKV.promo.short);
   if (promo.length) rows.push([promo.map(o => AKV_LABEL[o]).join(' · '), `<b>Новогодняя рассрочка</b> — ПВ ${pct(AKV.promo.pv)}, ${fmt(AKV.promo.monthly)}/мес на ${AKV.promo.long} мес. (промежуточный ${pct(AKV.promo.midShare)} на ${AKV.promo.mid}-й мес.) или на ${AKV.promo.short} мес.`, 'peach']);
-  rows.push(['Бисайд 2.0 · Инди Тауэрз', `<b>Скидка при любой оплате</b>: минус стоимость 1–3 м², затем −1% и −1%. В Бисайде чистовая отделка — +${fmt(AKV.finishPerM2)}/м²`, 'peach']);
+  rows.push(['Бисайд 2.0 · Инди Тауэрз · Нексус · ЛОТ', `<b>Скидка при любой оплате</b>: минус стоимость 1–4 м² (по числу спален), затем −1% и −1%. В Бисайде чистовая отделка — +${fmt(AKV.finishPerM2)}/м²`, 'peach']);
   const byDisc = {};
   Object.entries(AKV.objects).forEach(([o, O]) => { if (O.disc) (byDisc[pct(O.disc)] ||= new Set()).add(AKV_PRJ[o]); });
   Object.entries(byDisc).sort((a, b) => parseFloat(b[0]) - parseFloat(a[0])).forEach(([p, s]) => rows.push([[...s].join(' · '), `<b>100% оплата — скидка ${p}</b>, она же действует и при рассрочке`]));
@@ -124,14 +124,14 @@ function viewTerms() {
     const os = Object.entries(AKV.objects).filter(([o]) => AKV_PRJ[o] === jk);
     const disc = Math.max(...os.map(([, O]) => O.disc)), till = os.map(([, O]) => O.until).sort().pop();
     const promo = os.some(([, O]) => monthsBetween(d, D(O.until)) >= AKV.promo.short);
-    return [disc ? `100% оплата −${pct(disc)}` : '', `рассрочка до ${dmy(till)}`, promo ? 'новогодняя рассрочка' : '', jk === 'Бисайд 2.0' || jk === 'Инди Тауэрз' ? 'скидка −1–3 м²' : ''].filter(Boolean).join(', ');
+    return [disc ? `100% оплата −${pct(disc)}` : '', `рассрочка до ${dmy(till)}`, promo ? 'новогодняя рассрочка' : '', ['Бисайд 2.0', 'Инди Тауэрз', 'Нексус', 'ЛОТ'].includes(jk) ? 'скидка −1–4 м²' : ''].filter(Boolean).join(', ');
   };
   const tiles = ['t-blue', 't-peach', 't-lav', 't-mint', 't-sky'];
   let i = 0;
   const S = [];
   // 1. Скидки
   const disc = objs.filter(([, O]) => O.disc).map(([o, O]) => tcard('100% оплата', AKV_LABEL[o], [['Скидка', pct(O.disc)], ['При рассрочке', 'тоже действует'], ['ПВ и платежи считаются', 'от цены без скидки']]));
-  if (!termsJk || termsJk === 'Бисайд 2.0' || termsJk === 'Инди Тауэрз') disc.unshift(tcard('Бисайд 2.0 и Инди Тауэрз · при любой оплате', 'Скидка −1–3 м², −1%, −1%', [['Студии, 1-комн., евро-2', '−1 м²'], ['Евро-3, классические 2-комн.', '−2 м²'], ['Евро-4, классические 3-комн.', '−3 м²'], ['Евро-5, классические 4-комн.', '−4 м²'], ['Затем', '−1% и ещё −1%']], null, 'Стоимость м² — по цене на сайте застройщика. Пример: 21 398 651 − 622 597 − 1% − 1% = 20 362 610 ₽.'));
+  if (!termsJk || ['Бисайд 2.0', 'Инди Тауэрз', 'Нексус', 'ЛОТ'].includes(termsJk)) disc.unshift(tcard('Бисайд 2.0, Инди Тауэрз, Нексус, ЛОТ · при любой оплате', 'Скидка −1–4 м², −1%, −1%', [['Студии, 1-комн., евро-2', '−1 м²'], ['Евро-3, классические 2-комн.', '−2 м²'], ['Евро-4, классические 3-комн.', '−3 м²'], ['Евро-5, классические 4-комн.', '−4 м²'], ['Затем', '−1% и ещё −1%']], null, 'Стоимость м² — по цене на сайте застройщика. Пример: 21 398 651 − 622 597 − 1% − 1% = 20 362 610 ₽.'));
   CONFIG.terms.filter(t => /месяц/i.test(t.title) && (!termsJk || t.projects.includes(termsJk))).forEach(t => disc.push(tcard('Квартиры месяца', t.projects.join(', '), [['Скидка', esc(t.text)]], null, esc(CONFIG.termsNote))));
   S.push(tsec(++i, 'Скидки', 'за полную оплату, по ЖК и квартиры месяца', 'до −10%', disc));
   // 2. Новогодняя

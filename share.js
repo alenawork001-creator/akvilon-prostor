@@ -219,7 +219,7 @@ async function makePdf(f) {
   f.steps.forEach((s, i) => {
     lines.push([`${CONFIG.discountName} ${s.pct}%`, '−' + fmt(s.cut), 'disc']);
   });
-  if (typeof cash100 === 'function' && cash100(f)) lines.push(['Цена по 100% оплате (наличные/ипотека) −5%', fmt(cash100(f)), 'disc']);
+  if (typeof cash100 === 'function' && cash100(f)) lines.push([`Цена по 100% оплате (наличные/ипотека) −${Math.round(CASH100[f.p] * 100)}%`, fmt(cash100(f)), 'disc']);
   const lw = 300;
   lines.forEach(([k, v, kind], i) => {
     const yy = y + i * 19;
