@@ -44,7 +44,7 @@ OUT = os.path.join(ROOT, 'flats.json')
 PHOTOS = os.path.join(ROOT, 'photos')    # облегчённые копии фото ЖК (оригиналы в фиде до 5000 px и 5 МБ)
 PLANS = os.path.join(ROOT, 'plans')      # копии планировок квартир
 FLOORS = os.path.join(ROOT, 'floors')    # копии поэтажных планов (уменьшенные)
-PHOTO_MAX, FLOOR_MAX, MAX_PHOTOS = 2000, 1600, 10
+PHOTO_MAX, FLOOR_MAX, MAX_PHOTOS = 1600, 1600, 10
 HOLD_DAYS = 10          # сколько дней держать пропавшую квартиру как «Бронь»
 MIN_SHARE = 0.5         # если в фиде меньше половины прежних квартир ЖК — считаем фид сломанным
 UA = {'User-Agent': 'prostor-catalog/1.0'}
@@ -138,7 +138,7 @@ def resized(url, folder, max_side, fmt='JPEG', min_w=0):
         im = im.convert('RGB')
         im.thumbnail((max_side, max_side), Image.LANCZOS)
         os.makedirs(folder, exist_ok=True)
-        im.save(path + '.tmp', 'JPEG', quality=84, optimize=True, progressive=True)
+        im.save(path + '.tmp', 'JPEG', quality=78 if folder == PHOTOS else 84, optimize=True, progressive=True)
         os.replace(path + '.tmp', path)
         return rel, im.width, im.height
     except Exception as e:  # noqa: BLE001

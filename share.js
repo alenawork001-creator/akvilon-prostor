@@ -304,7 +304,7 @@ async function makePdf(f) {
   c.fillStyle = SH.line; c.fillRect(M, H - 46, W - 2 * M, 1);
   text(c, `Обновлено ${new Date(DATA.updated).toLocaleString('ru-RU', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'})}`, M, H - 28, {size: 8.5, color: SH.muted});
 
-  if (!window.jspdf) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  if (!window.jspdf) await loadScript('vendor/jspdf.umd.min.js');
   const doc = new window.jspdf.jsPDF({unit: 'pt', format: 'a4', compress: true});
   doc.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, W, H);
   doc.link(M, 92, W - 2 * M, 40, {url: flatUrl(f)});
