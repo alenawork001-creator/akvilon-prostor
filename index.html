@@ -905,8 +905,8 @@ function liveLine() {
   if (!DATA) { el.className = 'live err'; el.querySelector('span').textContent = 'Не удалось загрузить квартиры'; return; }
   el.className = 'live' + (loadErr ? ' err' : '');
   el.querySelector('span').innerHTML = loadErr ? 'Нет связи, показаны данные на ' + hhmm(DATA.updated)
-    : `Авто-обновление · данные ${ago(DATA.updated)}`;
-  el.title = 'Последнее изменение по квартирам: ' + hhmm(DATA.updated) + '. Фиды проверяются каждые 5 минут, страница подхватывает изменения за 30 секунд.';
+    : `Наличие проверяется 2 раза в день · изменения ${ago(DATA.updated)}`;
+  el.title = 'Последнее изменение по квартирам: ' + hhmm(DATA.updated) + '. Наличие проверяется каждые 12 часов: примерно в 9:00 и 21:00.';
 }
 
 function nav(route) {
@@ -930,7 +930,7 @@ function viewHome() {
   <section class="hero">
     <div class="card hero-main">
       <div class="eyebrow">Группа Аквилон · Москва</div>
-      <h1>Квартиры Аквилон в продаже — с бронями в реальном времени</h1>
+      <h1>Квартиры Аквилон в продаже — цены и брони застройщика</h1>
       <div class="hero-note"><b>Как читать статус.</b> «Бронь» — квартира пропала из продажи у застройщика (забронирована или продана). Она висит под бронью ${CONFIG.bookingDays || 10} дней: если вернётся в продажу — плашка снимется сама.</div>
     </div>
     <div class="tiles">
