@@ -488,6 +488,7 @@ html.noscroll{overflow:hidden}
 </div>
 <div class="toast" id="toast" aria-live="polite"></div>
 
+<script src="ny.js?v=2"></script>
 <script src="vendor/leaflet.js"></script>
 <script src="calc.js?v=12"></script>
 <script src="rc.js?v=6"></script>
@@ -931,7 +932,9 @@ function viewHome() {
     <div class="card hero-main">
       <div class="eyebrow">Группа Аквилон · Москва</div>
       <h1>Квартиры Аквилон в продаже — цены и брони застройщика</h1>
+      ${NY_ON ? `<div class="nyrow"><span>${nyGreeting()}</span><a href="#terms">Новогодняя рассрочка ›</a></div>` : ''}
       <div class="hero-note"><b>Как читать статус.</b> «Бронь» — квартира пропала из продажи у застройщика (забронирована или продана). Она висит под бронью ${CONFIG.bookingDays || 10} дней: если вернётся в продажу — плашка снимется сама.</div>
+      ${nyHero()}
     </div>
     <div class="tiles">
       <a class="tile t-blue" href="#s-all"><b class="num">${sale.length}</b><span>${plural(sale.length,'квартира','квартиры','квартир')} в продаже в ${ps.length} ЖК</span></a>
