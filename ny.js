@@ -105,3 +105,100 @@ if (NY_ON) {
     document.querySelector('.side').append(btn); set();
   }
 }
+
+/* ---------- Новогоднее оформление сторис 1080×1920 (рисуется на canvas из share.js) ----------
+   Узор всегда один и тот же (seed), чтобы повторная выгрузка давала тот же файл. */
+const nyRnd = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const nyStoryGreeting = () => Date.now() < new Date('2027-01-01T00:00:00+03:00') ? 'С НАСТУПАЮЩИМ НОВЫМ ГОДОМ!' : 'С НОВЫМ 2027 ГОДОМ!';
+
+function nyFlake(c, x, y, r, color, rot = 0) {   // резная снежинка
+  c.save(); c.translate(x, y); c.rotate(rot); c.strokeStyle = color; c.lineWidth = Math.max(1.6, r * .1); c.lineCap = 'round'; c.beginPath();
+  for (let i = 0; i < 6; i++) {
+    c.rotate(Math.PI / 3); c.moveTo(0, 0); c.lineTo(0, -r);
+    for (const [a, b] of [[.45, .24], [.72, .2]]) { c.moveTo(-r * b, -r * (a + b * .8)); c.lineTo(0, -r * a); c.lineTo(r * b, -r * (a + b * .8)); }
+  }
+  c.stroke(); c.restore();
+}
+function nyBall(c, x, y, r, col, dark) {   // ёлочный шар на нитке
+  c.save();
+  c.strokeStyle = 'rgba(120,90,30,.8)'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y - r - 26); c.lineTo(x, y - r); c.stroke();
+  c.shadowColor = 'rgba(11,42,74,.3)'; c.shadowBlur = 14; c.shadowOffsetY = 6;
+  const g = c.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); g.addColorStop(0, '#fff'); g.addColorStop(.25, col); g.addColorStop(1, dark);
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); c.shadowColor = 'transparent';
+  c.fillStyle = '#d9a441'; c.beginPath(); c.roundRect(x - r * .22, y - r - 7, r * .44, 10, 3); c.fill(); c.restore();
+}
+function nyBranch(c, x, y, len, ang, rnd) {   // еловая ветка: иголки тремя слоями + снег
+  c.save(); c.translate(x, y); c.rotate(ang); c.lineCap = 'round';
+  c.strokeStyle = '#5a3a22'; c.lineWidth = 6; c.beginPath(); c.moveTo(0, 0); c.lineTo(len * .94, 0); c.stroke();
+  for (const [col, w, k] of [['#0f4a34', 4.5, 1], ['#1c6b48', 3.5, .9], ['#35906a', 2.4, .74]]) {
+    c.strokeStyle = col; c.lineWidth = w; c.beginPath();
+    for (let t = 0; t < len; t += 5) for (const s of [-1, 1]) {
+      const n = (56 - 30 * t / len) * k * (.8 + rnd() * .35), a = .62 + rnd() * .3;
+      c.moveTo(t, 0); c.lineTo(t + Math.cos(a) * n, s * Math.sin(a) * n);
+    }
+    c.stroke();
+  }
+  c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 3; c.beginPath();
+  for (let t = 14; t < len; t += 13) for (const s of [-1, 1]) if (rnd() > .35) {
+    const n = 48 - 26 * t / len, a = .75, q = .6 + rnd() * .15;
+    c.moveTo(t + Math.cos(a) * n * q, s * Math.sin(a) * n * q); c.lineTo(t + Math.cos(a) * n, s * Math.sin(a) * n);
+  }
+  c.stroke(); c.restore();
+}
+// поверх фото, под карточками: холодный зимний тон, снегопад, сугробы
+function nyStoryBack(c, W, H, dark) {
+  const rnd = nyRnd(2027);
+  c.save();
+  if (!dark) {
+    c.globalCompositeOperation = 'saturation'; c.fillStyle = 'rgba(128,128,128,.55)'; c.fillRect(0, 0, W, H);
+    c.globalCompositeOperation = 'soft-light'; c.fillStyle = 'rgba(70,140,225,.55)'; c.fillRect(0, 0, W, H);
+  }
+  c.globalCompositeOperation = 'source-over';
+  for (let i = 0; i < 260; i++) {
+    const x = rnd() * W, y = (dark ? 0 : 330) + rnd() * H, r = 2 + rnd() * rnd() * 11;
+    c.globalAlpha = .55 + rnd() * .4; c.fillStyle = '#fff'; c.shadowColor = 'rgba(30,80,140,.45)'; c.shadowBlur = 6;
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+  }
+  c.globalAlpha = 1; c.shadowBlur = 0;
+  for (const [y0, amp, ph, col] of [[H - 190, 46, .4, 'rgba(205,224,243,.95)'], [H - 110, 34, 2.6, '#fff']]) {
+    c.fillStyle = col; c.beginPath(); c.moveTo(0, H);
+    for (let x = 0; x <= W; x += 12) c.lineTo(x, y0 + Math.sin(x / 165 + ph) * amp);
+    c.lineTo(W, H); c.fill();
+  }
+  c.restore();
+}
+// верх кадра: гирлянда, еловые ветки с шарами, резные снежинки и поздравление
+function nyStoryTop(c, W, dark, yGreet) {
+  const rnd = nyRnd(31), cols = ['#ffb340', '#ff4d67', '#4fb0ff', '#5bd08b'];
+  c.save(); c.strokeStyle = dark ? '#d9c08a' : '#1d4d3a'; c.lineWidth = 3; c.beginPath();
+  const at = t => { const k = (t * 2) % 1; return [t * W, 6 + Math.sin(k * Math.PI) * 30]; };
+  for (let t = 0; t <= 1; t += .01) { const [x, y] = at(t); t ? c.lineTo(x, y) : c.moveTo(x, y); }
+  c.stroke();
+  for (let i = 0; i < 20; i++) {
+    const [x, y] = at((i + .5) / 20), col = cols[i % 4];
+    c.shadowColor = col; c.shadowBlur = 26; c.fillStyle = col; c.beginPath(); c.ellipse(x, y + 13, 8, 12, 0, 0, Math.PI * 2); c.fill();
+    c.shadowBlur = 0; c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.ellipse(x - 2.5, y + 9, 2.4, 4, 0, 0, Math.PI * 2); c.fill();
+  }
+  c.restore();
+  for (const s of [1, -1]) {
+    c.save(); if (s < 0) { c.translate(W, 0); c.scale(-1, 1); }
+    nyBranch(c, -14, 96, 150, .5, rnd); nyBranch(c, 60, -14, 150, .62, rnd); nyBranch(c, -14, -8, 235, .42, rnd);
+    nyBall(c, 72, 156, 28, '#e5304a', '#8d0f24'); nyBall(c, 150, 120, 22, '#ffc557', '#b97512'); nyBall(c, 226, 142, 18, '#4d9df0', '#0d4a94');
+    c.restore();
+  }
+  text(c, nyStoryGreeting(), W / 2, yGreet, {size: 34, weight: 900, color: dark ? '#fff' : '#d6153c', align: 'center', max: 520});
+}
+// снежная шапка на верхнем краю карточки
+function nySnowCap(c, x, y, w, r, seed = 5) {
+  const rnd = nyRnd(seed * 7919 + 11), L = x + r * .75, R = x + w - r * .75;
+  c.save(); c.shadowColor = 'rgba(30,80,140,.38)'; c.shadowBlur = 8; c.shadowOffsetY = 4;
+  const g = c.createLinearGradient(0, y - 14, 0, y + 22); g.addColorStop(0, '#fff'); g.addColorStop(1, '#dfecf9'); c.fillStyle = g;
+  c.beginPath(); c.moveTo(x - 3, y + r * .7); c.quadraticCurveTo(x - 1, y - 8, L, y - 11);
+  for (let a = L; a < R;) { const b = Math.min(R, a + 70 + rnd() * 90); c.quadraticCurveTo((a + b) / 2, y - 15 - rnd() * 7, b, y - 11); a = b; }
+  c.quadraticCurveTo(x + w + 1, y - 8, x + w + 3, y + r * .7);
+  for (let a = x + w + 3, end = x - 3; a > end;) {
+    let b = a - 26 - rnd() * 44; if (b - end < 26) b = end;
+    c.quadraticCurveTo((a + b) / 2, y + 12 + rnd() * 20, b, b === end ? y + r * .7 : y + 5); a = b;
+  }
+  c.fill(); c.restore();
+}

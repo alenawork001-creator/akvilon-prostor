@@ -470,7 +470,7 @@ async function makeSpecialStory(f, spec) {
   const p = PRJ[f.p], bg = CONFIG.storyPhoto?.[p.name];
   const [rawPlan, logo, bgPhoto] = await Promise.all([loadImg(f.img), loadImg('prostor-logo.webp'), loadImg(bg?.src)]);
   const photo = bgPhoto || await loadImg(p.photos[0]), plan = cleanPlan(f, rawPlan);
-  const W = 1080, H = 1920, cx = W / 2, GOLD = '#e9c481', NIGHT = '8,20,38';
+  const W = 1080, H = 1920, cx = W / 2, GOLD = '#e9c481', NIGHT = '8,20,38', ny = NY_ON ? 18 : 0;   // ny — место под поздравление
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const c = cv.getContext('2d');
 
@@ -484,15 +484,16 @@ async function makeSpecialStory(f, spec) {
   g.addColorStop(0, `rgba(${NIGHT},.80)`); g.addColorStop(.3, `rgba(${NIGHT},.55)`); g.addColorStop(.65, `rgba(${NIGHT},.45)`); g.addColorStop(1, `rgba(${NIGHT},.88)`);
   c.fillStyle = g; c.fillRect(0, 0, W, H);
 
+  if (NY_ON) { nyStoryBack(c, W, H, true); nyStoryTop(c, W, true, 192); }
   rr(c, cx - 200, 44, 400, 112, 56, '#fff');
   if (logo) contain(c, logo, cx - 165, 60, 330, 80);
 
   c.save(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 24;
-  text(c, spec.overline, cx, 232, {size: 36, weight: 900, color: GOLD, align: 'center', max: W - 120});
+  text(c, spec.overline, cx, 232 + ny, {size: 36, weight: 900, color: GOLD, align: 'center', max: W - 120});
   const hl = fitLines(c, spec.title, W - 120, 100, 900), lh = hl.size * 1.08;
-  hl.lines.forEach((l, i) => text(c, l, cx, 262 + hl.size * 0.86 + i * lh, {size: hl.size, weight: 900, color: '#fff', align: 'center', max: W - 100}));
+  hl.lines.forEach((l, i) => text(c, l, cx, 262 + ny + hl.size * 0.86 + i * lh, {size: hl.size, weight: 900, color: '#fff', align: 'center', max: W - 100}));
   c.restore();
-  let y = 262 + hl.lines.length * lh + 34;
+  let y = 262 + ny + hl.lines.length * lh + 34;
 
   // факты о квартире — золотые «таблетки» в один ряд
   const chips = [...spec.chips, `${f.fl} этаж`, area(f.a)];
@@ -509,6 +510,7 @@ async function makeSpecialStory(f, spec) {
   // планировка (оба уровня)
   const ph = 1340 - y, pw = 920;
   shadowCard(c, cx - pw / 2, y, pw, ph, 40, '#fff');
+  if (NY_ON) nySnowCap(c, cx - pw / 2, y, pw, 40, 1);
   if (plan) contain(c, plan, cx - pw / 2 + 30, y + 26, pw - 60, ph - 52);
   else text(c, 'Планировка по запросу', cx, y + ph / 2, {size: 40, color: SH.muted, align: 'center'});
   if (f.bk) { rr(c, cx + pw / 2 - 220, y + 24, 196, 64, 32, SH.red); text(c, 'БРОНЬ', cx + pw / 2 - 122, y + 68, {size: 34, weight: 900, color: '#fff', align: 'center'}); }
@@ -524,6 +526,7 @@ async function makeSpecialStory(f, spec) {
   y += 74;
   const gold = c.createLinearGradient(bx, y, bx + bw, y + 250); gold.addColorStop(0, '#fbeccb'); gold.addColorStop(1, '#e9c481');
   shadowCard(c, bx, y, bw, 244, 40, gold);
+  if (NY_ON) nySnowCap(c, bx, y, bw, 40, 2);
   text(c, f.steps.length ? `Стоимость с НАШЕЙ СКИДКОЙ ${discLabel(f)}` : 'Стоимость квартиры', cx, y + 70, {size: 42, weight: 900, color: ST.ink, align: 'center', max: bw - 70});
   text(c, fmt(f.fp), cx, y + 196, {size: 136, weight: 900, color: ST.ink, align: 'center', max: bw - 70});
   y += 244 + 36;
@@ -531,6 +534,7 @@ async function makeSpecialStory(f, spec) {
   const cw = 448, ch = 140, gap = 24;
   [[cx - cw - gap / 2, metroIcon(p.metro), p.metro ? 'м. ' + p.metro : 'Москва', 'метро рядом'], [cx + gap / 2, iconHouse, ...handover(f)]].forEach(([x0, icon, t1, t2]) => {
     shadowCard(c, x0, y, cw, ch, 32, 'rgba(255,255,255,.94)');
+    if (NY_ON) nySnowCap(c, x0, y, cw, 32, x0 < cx ? 3 : 4);
     icon(c, x0 + 30, y + ch / 2 - 40, 80);
     c.fillStyle = '#c99c4f'; c.fillRect(x0 + 136, y + 34, 4, ch - 68);
     if (t2) { text(c, t1, x0 + 162, y + ch / 2 - 6, {size: 38, weight: 900, color: ST.ink, max: cw - 184}); text(c, t2, x0 + 162, y + ch / 2 + 40, {size: 30, weight: 700, color: SH.muted, max: cw - 184}); }
@@ -567,12 +571,14 @@ async function makeStory(f, vi = 0) {
   g.addColorStop(.75, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(255,255,255,.35)');
   c.fillStyle = g; c.fillRect(0, 0, W, H);
 
+  if (NY_ON) { nyStoryBack(c, W, H); nyStoryTop(c, W, false, 186); }
+
   // логотип
   if (logo) contain(c, logo, cx - 180, 46, 360, 100);
 
   // заголовок-преимущество
   const soft = !!variant?.soft;
-  const fam = !!variant?.family, hlTop = fam ? 232 : soft ? 180 : 168;     // семейный заголовок: мягче, обычными буквами, с надстрочником
+  const fam = !!variant?.family, ny = NY_ON ? 46 : 0, hlTop = (fam ? 232 : soft ? 180 : 168) + ny;     // семейный заголовок: мягче, обычными буквами, с надстрочником
   const isView = f.fl > CONFIG.viewAboveFloor;
   const famTitle = variant?.own ? variant.own.title : isView ? CONFIG.family.viewTitle : CONFIG.family.title;
   // единый стиль во всех ЖК: заголовок ЗАГЛАВНЫМИ, один размер, до 2 строк
@@ -583,7 +589,7 @@ async function makeStory(f, vi = 0) {
   }
   const lh = hl.size * 1.02;
   c.save(); c.shadowColor = 'rgba(255,255,255,.95)'; c.shadowBlur = 28;     // белое свечение, чтобы заголовок читался на фото
-  if (fam) text(c, CONFIG.family.overline, cx, 206, {size: 40, weight: 900, color: '#d9731a', align: 'center'});
+  if (fam) text(c, CONFIG.family.overline, cx, 206 + ny, {size: 40, weight: 900, color: '#d9731a', align: 'center'});
   hl.lines.forEach((l, i) => text(c, l, cx, hlTop + hl.size * 0.82 + i * lh, {size: hl.size, weight: 900, color: ST.blue, align: 'center'}));
   c.restore();
   let y = hlTop + hl.lines.length * lh + 26;
@@ -604,6 +610,7 @@ async function makeStory(f, vi = 0) {
   const below = 36 + (old ? 128 : 0) + priceH + 34 + perkH + perkGap + 140 + 40;     // всё, что ниже планировки
   const pw = 860, ph = Math.max(420, Math.min(perkText || list ? 800 : 920, H - y - below));   // без нижней плашки планировка крупнее
   softCard(c, cx - pw / 2, y, pw, ph, 48);
+  if (NY_ON) nySnowCap(c, cx - pw / 2, y, pw, 48, 1);
   // плашка над планировкой: «Видовая квартира» (высокий этаж); в семейном варианте это уже сказано в заголовке
   const badges = [];
   if (isView && (!fam || variant.own)) badges.push(CONFIG.viewLabel);
@@ -628,6 +635,7 @@ async function makeStory(f, vi = 0) {
   const bw = 900, bx = cx - bw / 2;
   if (old) {
     shadowCard(c, bx + 20, y, bw - 40, 150, 32, '#fff', SH.line);
+    if (NY_ON) nySnowCap(c, bx + 20, y, bw - 40, 32, 5);
     const l1 = 'Стоимость на сайте', l2 = 'застройщика';
     text(c, l1, bx + 66, y + 66, {size: 36, weight: 700, color: ST.ink});
     text(c, l2, bx + 66, y + 108, {size: 36, weight: 700, color: ST.ink});
@@ -638,6 +646,7 @@ async function makeStory(f, vi = 0) {
     y += 128;
   }
   shadowCard(c, bx, y, bw, priceH, 40, ST.peach);
+  if (NY_ON) nySnowCap(c, bx, y, bw, 40, 2);
   text(c, old && (p.name !== 'Парксайд' || f.steps.length) ? 'Стоимость с НАШЕЙ СКИДКОЙ' : 'Стоимость квартиры', cx, y + 72, {size: 46, weight: 900, color: ST.ink, align: 'center', max: bw - 80});
   text(c, fmt(f.fp), cx, y + 190, {size: 136, weight: 900, color: ST.blue, align: 'center', max: bw - 70});
   if (cond) text(c, cond, cx, y + 244, {size: 32, weight: 700, color: ST.ink, align: 'center', max: bw - 80});
@@ -663,6 +672,7 @@ async function makeStory(f, vi = 0) {
   [[c1, metroIcon(p.metro), p.metro ? 'м. ' + p.metro : 'Москва', p.walk ? `${p.walk} мин пешком` : 'метро рядом'],
    [c2, iconHouse, ...handover(f)]].forEach(([x, icon, t1, t2]) => {
     shadowCard(c, x, y, cw, ch, 32, 'rgba(255,255,255,.92)', SH.line);
+    if (NY_ON) nySnowCap(c, x, y, cw, 32, x < cx ? 3 : 4);
     icon(c, x + 34, y + ch / 2 - 40, 80);
     c.fillStyle = ST.orange; c.fillRect(x + 140, y + 34, 4, ch - 68);
     if (t2) {
